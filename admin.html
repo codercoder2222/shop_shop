@@ -13,21 +13,21 @@
   
   input, select { width: 100%; padding: 12px; margin-bottom: 12px; background: #141414; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
   input:focus { border-color: #ff5e00; }
+  input[type="file"] { padding: 8px; background: #222; border: 1px dashed #555; cursor: pointer; }
   
   button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
   button:hover { background: #e65400; }
+  button:disabled { background: #555; cursor: wait; }
   .btn-cancel { background: #333; }
-  .btn-cancel:hover { background: #444; }
   
   .product-item { background: #141414; border: 1px solid #222; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
   .product-info h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
   .product-info p { font-size: 13px; color: #888; }
+  .product-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; margin-right: 10px; }
   
   .actions { display: flex; gap: 10px; }
   .btn-edit { width: auto; padding: 8px 15px; font-size: 13px; background: #2AABEE; margin: 0; }
-  .btn-edit:hover { background: #1e8ecc; }
   .btn-delete { width: auto; padding: 8px 15px; font-size: 13px; background: #ff3333; margin: 0; }
-  .btn-delete:hover { background: #cc0000; }
   
   #loginScreen { text-align: center; margin-top: 50px; }
   .hidden { display: none !important; }
@@ -50,12 +50,17 @@
   <div id="adminPanel" class="hidden">
     <h2 id="formTitle">Добавить новый товар</h2>
     
-    <!-- Скрытое поле для ID (нужно при редактировании) -->
     <input type="hidden" id="pId">
     
-    <input type="text" id="pName" placeholder="Название товара (например: Жижа X)">
+    <input type="text" id="pName" placeholder="Название товара">
     <input type="number" id="pPrice" placeholder="Цена (в рублях)">
-    <input type="text" id="pImg" placeholder="Ссылка на картинку (URL)">
+    
+    <!-- Блок загрузки фото -->
+    <label style="font-size:12px; color:#888; margin-bottom:5px; display:block;">Фото товара:</label>
+    <input type="file" id="pImageFile" accept="image/*" onchange="uploadImage()">
+    <input type="hidden" id="pImg" placeholder="Ссылка на картинку (URL)">
+    <div id="uploadStatus" style="font-size:12px; margin-bottom:10px; color:#ff5e00;"></div>
+    
     <input type="number" id="pQty" placeholder="Количество на складе">
     <input type="text" id="pFlavors" placeholder="Вкусы через запятую (Клубника, Манго)">
     <select id="pCategory">
@@ -78,7 +83,7 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ADMIN_PASSWORD = "admin"; // Поменяй на свой!
+const ADMIN_PASSWORD = "admin";
 
 function login() {
   const pass = document.getElementById('passwordInput').value;
@@ -88,6 +93,36 @@ function login() {
     loadAdminProducts();
   } else {
     alert('Неверный пароль!');
+  }
+}
+
+// Загрузка фото в Supabase Storage
+async function uploadImage() {
+  const fileInput = document.getElementById('pImageFile');
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  const status = document.getElementById('uploadStatus');
+  status.innerText = "Загрузка фото...";
+  
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${Date.now()}.${fileExt}`;
+
+  const { data, error } = await supabaseClient.storage
+    .from('images')
+    .upload(fileName, file);
+
+  if (error) {
+    status.innerText = "Ошибка: " + error.message;
+    status.style.color = "#ff3333";
+  } else {
+    const { data: urlData } = supabaseClient.storage
+      .from('images')
+      .getPublicUrl(fileName);
+      
+    document.getElementById('pImg').value = urlData.publicUrl;
+    status.innerText = "Фото загружено успешно!";
+    status.style.color = "#55ff88";
   }
 }
 
@@ -108,9 +143,12 @@ async function loadAdminProducts() {
 
   document.getElementById('adminProductsList').innerHTML = data.map(p => `
     <div class="product-item">
-      <div class="product-info">
-        <h3>${p.name} - ${p.price} ₽</h3>
-        <p>Остаток: ${p.qty} шт | Категория: ${p.category}</p>
+      <div style="display:flex; align-items:center;">
+        ${p.img ? `<img src="${p.img}" class="product-img">` : ''}
+        <div class="product-info">
+          <h3>${p.name} - ${p.price} ₽</h3>
+          <p>Остаток: ${p.qty} шт | Категория: ${p.category}</p>
+        </div>
       </div>
       <div class="actions">
         <button class="btn-edit" onclick='editProduct(${JSON.stringify(p)})'>Изменить</button>
@@ -120,7 +158,6 @@ async function loadAdminProducts() {
   `).join('');
 }
 
-// Сохранение (и добавление, и редактирование)
 async function saveProduct() {
   const id = document.getElementById('pId').value;
   const name = document.getElementById('pName').value;
@@ -138,23 +175,21 @@ async function saveProduct() {
   const productData = { name, price: parseInt(price), img, qty: parseInt(qty) || 0, flavors, category };
 
   if (id) {
-    // Если есть ID — значит, мы обновляем существующий товар
     const { error } = await supabaseClient.from('products').update(productData).eq('id', id);
     if (error) alert('Ошибка обновления: ' + error.message);
     else { alert('Товар обновлён!'); resetForm(); loadAdminProducts(); }
   } else {
-    // Если ID нет — создаем новый
     const { error } = await supabaseClient.from('products').insert([productData]);
     if (error) alert('Ошибка добавления: ' + error.message);
     else { alert('Товар добавлен!'); resetForm(); loadAdminProducts(); }
   }
 }
 
-// Заполнение формы для редактирования
 function editProduct(p) {
   document.getElementById('formTitle').innerText = 'Редактировать товар';
   document.getElementById('saveBtn').innerText = 'Сохранить изменения';
   document.getElementById('cancelBtn').classList.remove('hidden');
+  document.getElementById('uploadStatus').innerText = '';
 
   document.getElementById('pId').value = p.id;
   document.getElementById('pName').value = p.name;
@@ -164,14 +199,15 @@ function editProduct(p) {
   document.getElementById('pFlavors').value = p.flavors ? p.flavors.join(', ') : '';
   document.getElementById('pCategory').value = p.category || 'Жижи';
   
-  window.scrollTo(0, 0); // Скроллим наверх к форме
+  window.scrollTo(0, 0);
 }
 
-// Сброс формы обратно в режим "Добавления"
 function resetForm() {
   document.getElementById('formTitle').innerText = 'Добавить новый товар';
   document.getElementById('saveBtn').innerText = 'Добавить товар в базу';
   document.getElementById('cancelBtn').classList.add('hidden');
+  document.getElementById('uploadStatus').innerText = '';
+  document.getElementById('pImageFile').value = '';
   
   document.getElementById('pId').value = '';
   document.getElementById('pName').value = '';
@@ -184,11 +220,8 @@ function resetForm() {
 async function deleteProduct(id) {
   if (!confirm('Точно удалить этот товар?')) return;
   const { error } = await supabaseClient.from('products').delete().eq('id', id);
-  if (error) {
-    alert('Ошибка при удалении: ' + error.message);
-  } else {
-    loadAdminProducts();
-  }
+  if (error) alert('Ошибка при удалении: ' + error.message);
+  else loadAdminProducts();
 }
 </script>
 </body>
