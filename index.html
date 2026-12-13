@@ -4,65 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VAPE SHOP</title>
-<!-- Подключаем библиотеку Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  /* Базовые настройки */
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { 
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-    background: #0a0a0a; color: #e0e0e0; padding: 20px; line-height: 1.4;
-  }
-  
-  /* Шапка */
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0a0a0a; color: #e0e0e0; padding: 20px; line-height: 1.4; }
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #222; }
   .logo { font-size: 20px; font-weight: 800; letter-spacing: 1px; color: #fff; }
   .logo span { color: #ff5e00; }
-
-  /* Поиск и фильтры */
   .search-bar { width: 100%; padding: 12px 15px; background: #141414; border: 1px solid #333; border-radius: 10px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; }
   .search-bar:focus { border-color: #ff5e00; }
-  
   .filters { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
   .filters::-webkit-scrollbar { display: none; }
   .filter-btn { background: #141414; border: 1px solid #333; color: #888; padding: 8px 16px; border-radius: 20px; font-size: 13px; white-space: nowrap; cursor: pointer; transition: 0.2s; }
   .filter-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; }
-
-  /* Сетка товаров */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
   .card { background: #141414; border: 1px solid #222; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; transition: 0.3s; position: relative; }
   .card:hover { border-color: #ff5e00; box-shadow: 0 0 15px rgba(255, 94, 0, 0.15); }
-  
-  /* Сердечко */
   .fav-btn { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
   .fav-btn.active { color: #ff5e00; }
-
   .card img { width: 100%; border-radius: 10px; height: 140px; object-fit: cover; background: #222; margin-bottom: 10px; }
   .card h3 { font-size: 16px; margin-bottom: 6px; color: #fff; font-weight: 600; padding-right: 25px; }
   .price { color: #ff5e00; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
-  
   .stock-no { color: #666; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
   .stock-yes { color: #888; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-  
   select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: #e0e0e0; font-size: 14px; outline: none; }
   select:focus { border-color: #ff5e00; }
-
   button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
   button:hover { background: #e65400; }
   button:disabled { background: #222; color: #555; cursor: not-allowed; border: 1px solid #333; }
-
-  /* Корзина */
   #cartBtn { position: fixed; bottom: 20px; right: 20px; width: auto; padding: 14px 24px; border-radius: 30px; font-size: 16px; box-shadow: 0 4px 20px rgba(255, 94, 0, 0.3); z-index: 5; }
   #cartPanel { position: fixed; top: 0; right: -100%; width: 85%; height: 100%; background: #111; border-left: 1px solid #222; padding: 20px; transition: right 0.3s; overflow-y: auto; z-index: 10; }
   #cartPanel.open { right: 0; }
   #cartPanel h2 { color: #fff; margin-bottom: 20px; font-weight: 600; }
-  
   .cart-item { border-bottom: 1px solid #222; padding: 15px 0; font-size: 14px; }
   .qty-controls { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
   .qty-controls button { width: 32px; height: 32px; padding: 0; font-size: 18px; background: #222; color: #ff5e00; border: 1px solid #333; }
   .qty-controls button:hover { background: #333; }
   .qty-controls span { font-size: 14px; color: #fff; }
-  
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; }
 </style>
 </head>
@@ -94,22 +72,17 @@
 </div>
 
 <script>
-// ============================================================
-// НАСТРОЙКИ SUPABASE (твои ключи)
-// ============================================================
 const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TG_USERNAME = "capitalcartelmngr";
-// ============================================================
 
 let products = [];
 let cart = [];
 let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 
-// Загрузка товаров из базы
 async function loadProducts() {
   const { data, error } = await supabaseClient.from('products').select('*');
   if (error) {
@@ -157,7 +130,6 @@ function renderProducts() {
     const available = p.qty > 0;
     const isFav = favorites.includes(p.id);
     
-    // Проверка на наличие вкусов (чтобы не сломать если их нет)
     const flavorsHtml = (p.flavors && p.flavors.length > 0) 
         ? `<select id="flavor-${p.id}">${p.flavors.map(f => `<option value="${f}">${f}</option>`).join('')}</select>` 
         : '';
@@ -239,7 +211,6 @@ function checkout() {
   window.open(`https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`, '_blank');
 }
 
-// Старт
 loadProducts();
 </script>
 </body>
