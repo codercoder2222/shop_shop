@@ -11,26 +11,28 @@
   h1, h2 { color: #fff; margin-bottom: 15px; }
   .container { max-width: 600px; margin: 0 auto; }
   
-  /* Формы и кнопки */
   input, select { width: 100%; padding: 12px; margin-bottom: 12px; background: #141414; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
   input:focus { border-color: #ff5e00; }
-  button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 20px; }
-  button:hover { background: #e65400; }
   
-  /* Список товаров */
+  button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+  button:hover { background: #e65400; }
+  .btn-cancel { background: #333; }
+  .btn-cancel:hover { background: #444; }
+  
   .product-item { background: #141414; border: 1px solid #222; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
   .product-info h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
   .product-info p { font-size: 13px; color: #888; }
+  
+  .actions { display: flex; gap: 10px; }
+  .btn-edit { width: auto; padding: 8px 15px; font-size: 13px; background: #2AABEE; margin: 0; }
+  .btn-edit:hover { background: #1e8ecc; }
   .btn-delete { width: auto; padding: 8px 15px; font-size: 13px; background: #ff3333; margin: 0; }
   .btn-delete:hover { background: #cc0000; }
   
-  /* Экран входа */
   #loginScreen { text-align: center; margin-top: 50px; }
-  
-  /* Скрытие элементов */
   .hidden { display: none !important; }
-  
   #loader { text-align: center; color: #ff5e00; margin: 20px 0; }
+  #formTitle { color: #ff5e00; margin-bottom: 15px; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -39,16 +41,18 @@
   <h1>VAPE SHOP Админка</h1>
   <a href="index.html" style="color: #888; font-size: 14px; display: block; margin-bottom: 20px;">← Вернуться в магазин</a>
 
-  <!-- Экран входа -->
   <div id="loginScreen">
     <h2>Вход для админа</h2>
     <input type="password" id="passwordInput" placeholder="Введите пароль">
     <button onclick="login()">Войти</button>
   </div>
 
-  <!-- Основной интерфейс админки (скрыт по умолчанию) -->
   <div id="adminPanel" class="hidden">
-    <h2>Добавить новый товар</h2>
+    <h2 id="formTitle">Добавить новый товар</h2>
+    
+    <!-- Скрытое поле для ID (нужно при редактировании) -->
+    <input type="hidden" id="pId">
+    
     <input type="text" id="pName" placeholder="Название товара (например: Жижа X)">
     <input type="number" id="pPrice" placeholder="Цена (в рублях)">
     <input type="text" id="pImg" placeholder="Ссылка на картинку (URL)">
@@ -59,7 +63,9 @@
       <option value="Одноразки">Одноразки</option>
       <option value="Поддоны">Поддоны</option>
     </select>
-    <button onclick="addProduct()">Добавить товар в базу</button>
+    
+    <button onclick="saveProduct()" id="saveBtn">Добавить товар в базу</button>
+    <button onclick="resetForm()" id="cancelBtn" class="btn-cancel hidden" style="margin-top:10px;">Отменить редактирование</button>
 
     <h2 style="margin-top: 30px;">Текущие товары</h2>
     <div id="loader">Загрузка...</div>
@@ -68,13 +74,11 @@
 </div>
 
 <script>
-// Настройки Supabase
 const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Простой пароль для входа (можешь поменять тут)
-const ADMIN_PASSWORD = "CapitalNazarDavidCartel";
+const ADMIN_PASSWORD = "admin"; // Поменяй на свой!
 
 function login() {
   const pass = document.getElementById('passwordInput').value;
@@ -108,12 +112,17 @@ async function loadAdminProducts() {
         <h3>${p.name} - ${p.price} ₽</h3>
         <p>Остаток: ${p.qty} шт | Категория: ${p.category}</p>
       </div>
-      <button class="btn-delete" onclick="deleteProduct(${p.id})">Удалить</button>
+      <div class="actions">
+        <button class="btn-edit" onclick='editProduct(${JSON.stringify(p)})'>Изменить</button>
+        <button class="btn-delete" onclick="deleteProduct(${p.id})">Удалить</button>
+      </div>
     </div>
   `).join('');
 }
 
-async function addProduct() {
+// Сохранение (и добавление, и редактирование)
+async function saveProduct() {
+  const id = document.getElementById('pId').value;
   const name = document.getElementById('pName').value;
   const price = document.getElementById('pPrice').value;
   const img = document.getElementById('pImg').value;
@@ -123,27 +132,53 @@ async function addProduct() {
 
   if (!name || !price) return alert('Заполни хотя бы название и цену!');
 
-  // Превращаем строку "Клубника, Манго" в массив ["Клубника", "Манго"]
   let flavors = flavorsRaw.split(',').map(s => s.trim()).filter(s => s !== '');
   if (flavors.length === 0) flavors = null;
 
-  const { error } = await supabaseClient.from('products').insert([
-    { name, price: parseInt(price), img, qty: parseInt(qty) || 0, flavors, category }
-  ]);
+  const productData = { name, price: parseInt(price), img, qty: parseInt(qty) || 0, flavors, category };
 
-  if (error) {
-    alert('Ошибка при добавлении: ' + error.message);
+  if (id) {
+    // Если есть ID — значит, мы обновляем существующий товар
+    const { error } = await supabaseClient.from('products').update(productData).eq('id', id);
+    if (error) alert('Ошибка обновления: ' + error.message);
+    else { alert('Товар обновлён!'); resetForm(); loadAdminProducts(); }
   } else {
-    alert('Товар успешно добавлен!');
-    // Очищаем поля
-    document.getElementById('pName').value = '';
-    document.getElementById('pPrice').value = '';
-    document.getElementById('pImg').value = '';
-    document.getElementById('pQty').value = '';
-    document.getElementById('pFlavors').value = '';
-    // Обновляем список
-    loadAdminProducts();
+    // Если ID нет — создаем новый
+    const { error } = await supabaseClient.from('products').insert([productData]);
+    if (error) alert('Ошибка добавления: ' + error.message);
+    else { alert('Товар добавлен!'); resetForm(); loadAdminProducts(); }
   }
+}
+
+// Заполнение формы для редактирования
+function editProduct(p) {
+  document.getElementById('formTitle').innerText = 'Редактировать товар';
+  document.getElementById('saveBtn').innerText = 'Сохранить изменения';
+  document.getElementById('cancelBtn').classList.remove('hidden');
+
+  document.getElementById('pId').value = p.id;
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pPrice').value = p.price;
+  document.getElementById('pImg').value = p.img || '';
+  document.getElementById('pQty').value = p.qty;
+  document.getElementById('pFlavors').value = p.flavors ? p.flavors.join(', ') : '';
+  document.getElementById('pCategory').value = p.category || 'Жижи';
+  
+  window.scrollTo(0, 0); // Скроллим наверх к форме
+}
+
+// Сброс формы обратно в режим "Добавления"
+function resetForm() {
+  document.getElementById('formTitle').innerText = 'Добавить новый товар';
+  document.getElementById('saveBtn').innerText = 'Добавить товар в базу';
+  document.getElementById('cancelBtn').classList.add('hidden');
+  
+  document.getElementById('pId').value = '';
+  document.getElementById('pName').value = '';
+  document.getElementById('pPrice').value = '';
+  document.getElementById('pImg').value = '';
+  document.getElementById('pQty').value = '';
+  document.getElementById('pFlavors').value = '';
 }
 
 async function deleteProduct(id) {
