@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админка - VAPE SHOP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a0a0a; color: #e0e0e0; padding: 20px; line-height: 1.4; }
+  h1, h2 { color: #fff; margin-bottom: 15px; }
+  .container { max-width: 600px; margin: 0 auto; }
+  
+  /* Формы и кнопки */
+  input, select { width: 100%; padding: 12px; margin-bottom: 12px; background: #141414; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
+  input:focus { border-color: #ff5e00; }
+  button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 20px; }
+  button:hover { background: #e65400; }
+  
+  /* Список товаров */
+  .product-item { background: #141414; border: 1px solid #222; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .product-info h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
+  .product-info p { font-size: 13px; color: #888; }
+  .btn-delete { width: auto; padding: 8px 15px; font-size: 13px; background: #ff3333; margin: 0; }
+  .btn-delete:hover { background: #cc0000; }
+  
+  /* Экран входа */
+  #loginScreen { text-align: center; margin-top: 50px; }
+  
+  /* Скрытие элементов */
+  .hidden { display: none !important; }
+  
+  #loader { text-align: center; color: #ff5e00; margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>VAPE SHOP Админка</h1>
+  <a href="index.html" style="color: #888; font-size: 14px; display: block; margin-bottom: 20px;">← Вернуться в магазин</a>
+
+  <!-- Экран входа -->
+  <div id="loginScreen">
+    <h2>Вход для админа</h2>
+    <input type="password" id="passwordInput" placeholder="Введите пароль">
+    <button onclick="login()">Войти</button>
+  </div>
+
+  <!-- Основной интерфейс админки (скрыт по умолчанию) -->
+  <div id="adminPanel" class="hidden">
+    <h2>Добавить новый товар</h2>
+    <input type="text" id="pName" placeholder="Название товара (например: Жижа X)">
+    <input type="number" id="pPrice" placeholder="Цена (в рублях)">
+    <input type="text" id="pImg" placeholder="Ссылка на картинку (URL)">
+    <input type="number" id="pQty" placeholder="Количество на складе">
+    <input type="text" id="pFlavors" placeholder="Вкусы через запятую (Клубника, Манго)">
+    <select id="pCategory">
+      <option value="Жижи">Жижи</option>
+      <option value="Одноразки">Одноразки</option>
+      <option value="Поддоны">Поддоны</option>
+    </select>
+    <button onclick="addProduct()">Добавить товар в базу</button>
+
+    <h2 style="margin-top: 30px;">Текущие товары</h2>
+    <div id="loader">Загрузка...</div>
+    <div id="adminProductsList"></div>
+  </div>
+</div>
+
+<script>
+// Настройки Supabase
+const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Простой пароль для входа (можешь поменять тут)
+const ADMIN_PASSWORD = "admin";
+
+function login() {
+  const pass = document.getElementById('passwordInput').value;
+  if (pass === ADMIN_PASSWORD) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('adminPanel').classList.remove('hidden');
+    loadAdminProducts();
+  } else {
+    alert('Неверный пароль!');
+  }
+}
+
+async function loadAdminProducts() {
+  const { data, error } = await supabaseClient.from('products').select('*').order('id', { ascending: false });
+  
+  if (error) {
+    document.getElementById('loader').innerText = "Ошибка загрузки";
+    return;
+  }
+  
+  document.getElementById('loader').classList.add('hidden');
+  
+  if (data.length === 0) {
+    document.getElementById('adminProductsList').innerHTML = '<p style="color:#888">Товаров пока нет.</p>';
+    return;
+  }
+
+  document.getElementById('adminProductsList').innerHTML = data.map(p => `
+    <div class="product-item">
+      <div class="product-info">
+        <h3>${p.name} - ${p.price} ₽</h3>
+        <p>Остаток: ${p.qty} шт | Категория: ${p.category}</p>
+      </div>
+      <button class="btn-delete" onclick="deleteProduct(${p.id})">Удалить</button>
+    </div>
+  `).join('');
+}
+
+async function addProduct() {
+  const name = document.getElementById('pName').value;
+  const price = document.getElementById('pPrice').value;
+  const img = document.getElementById('pImg').value;
+  const qty = document.getElementById('pQty').value;
+  const flavorsRaw = document.getElementById('pFlavors').value;
+  const category = document.getElementById('pCategory').value;
+
+  if (!name || !price) return alert('Заполни хотя бы название и цену!');
+
+  // Превращаем строку "Клубника, Манго" в массив ["Клубника", "Манго"]
+  let flavors = flavorsRaw.split(',').map(s => s.trim()).filter(s => s !== '');
+  if (flavors.length === 0) flavors = null;
+
+  const { error } = await supabaseClient.from('products').insert([
+    { name, price: parseInt(price), img, qty: parseInt(qty) || 0, flavors, category }
+  ]);
+
+  if (error) {
+    alert('Ошибка при добавлении: ' + error.message);
+  } else {
+    alert('Товар успешно добавлен!');
+    // Очищаем поля
+    document.getElementById('pName').value = '';
+    document.getElementById('pPrice').value = '';
+    document.getElementById('pImg').value = '';
+    document.getElementById('pQty').value = '';
+    document.getElementById('pFlavors').value = '';
+    // Обновляем список
+    loadAdminProducts();
+  }
+}
+
+async function deleteProduct(id) {
+  if (!confirm('Точно удалить этот товар?')) return;
+  const { error } = await supabaseClient.from('products').delete().eq('id', id);
+  if (error) {
+    alert('Ошибка при удалении: ' + error.message);
+  } else {
+    loadAdminProducts();
+  }
+}
+</script>
+</body>
+</html>
