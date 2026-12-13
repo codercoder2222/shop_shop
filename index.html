@@ -207,8 +207,20 @@ function checkout() {
     return `${p.name}${i.flavor ? ` (${i.flavor})` : ''} × ${i.qty} = ${p.price * i.qty} ₽`;
   });
   const total = cart.reduce((s, i) => s + products.find(x => x.id === i.id).price * i.qty, 0);
-  const text = `Заказ:\n${lines.join('\n')}\nИтого: ${total} ₽`;
-  window.open(`https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`, '_blank');
+  
+  // Формируем текст заказа без переносов строк (через запятую), чтобы Телеграм его не ломал
+  const text = `Заказ: ${lines.join(', ')}. Итого: ${total} ₽`;
+  
+  // Внутри Телеграма используем Telegram API, чтобы открыть чат. Снаружи — обычную ссылку.
+  const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
+  
+  if (window.Telegram && window.Telegram.WebApp) {
+    // Если открыто в Телеграме, используем встроенный метод
+    window.Telegram.WebApp.openTelegramLink(tgLink);
+  } else {
+    // Если открыто в браузере
+    window.open(tgLink, '_blank');
+  }
 }
 
 loadProducts();
