@@ -19,6 +19,8 @@
   button:hover { background: #e65400; }
   button:disabled { background: #555; cursor: wait; }
   .btn-cancel { background: #333; }
+  .btn-remove-photo { background: #ff3333; padding: 8px; font-size: 13px; margin-bottom: 15px; }
+  .btn-remove-photo:hover { background: #cc0000; }
   
   .product-item { background: #141414; border: 1px solid #222; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
   .product-info h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
@@ -61,6 +63,9 @@
     <input type="hidden" id="pImg" placeholder="Ссылка на картинку (URL)">
     <div id="uploadStatus" style="font-size:12px; margin-bottom:10px; color:#ff5e00;"></div>
     
+    <!-- Кнопка удаления фото -->
+    <button onclick="removePhoto()" id="removePhotoBtn" class="btn-remove-photo">🗑 Удалить фото у товара</button>
+
     <input type="number" id="pQty" placeholder="Количество на складе">
     <input type="text" id="pFlavors" placeholder="Вкусы через запятую (Клубника, Манго)">
     <select id="pCategory">
@@ -83,7 +88,7 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ADMIN_PASSWORD = "CapitalNazarDavidCartel";
+const ADMIN_PASSWORD = "CapitalDNCapital";
 
 function login() {
   const pass = document.getElementById('passwordInput').value;
@@ -126,6 +131,15 @@ async function uploadImage() {
   }
 }
 
+// Удаление фото (очистка поля)
+function removePhoto() {
+  document.getElementById('pImg').value = '';
+  document.getElementById('pImageFile').value = '';
+  const status = document.getElementById('uploadStatus');
+  status.innerText = "Фото удалено (не забудь нажать 'Сохранить изменения')";
+  status.style.color = "#ff3333";
+}
+
 async function loadAdminProducts() {
   const { data, error } = await supabaseClient.from('products').select('*').order('id', { ascending: false });
   
@@ -151,7 +165,7 @@ async function loadAdminProducts() {
         </div>
       </div>
       <div class="actions">
-        <button class="btn-edit" onclick='editProduct(${JSON.stringify(p)})'>Изменить</button>
+        <button class="btn-edit" onclick='editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})'>Изменить</button>
         <button class="btn-delete" onclick="deleteProduct(${p.id})">Удалить</button>
       </div>
     </div>
