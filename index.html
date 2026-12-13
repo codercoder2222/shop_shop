@@ -6,40 +6,55 @@
 <title>VAPE SHOP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+  /* Базовые настройки */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { 
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-    background: #0a0a0a; 
-    color: #e0e0e0; 
-    padding: 20px; 
-    padding-bottom: 100px; /* Добавили отступ снизу, чтобы кнопка корзины не перекрывала товары */
-    line-height: 1.4;
+    background: #0a0a0a; color: #e0e0e0; padding: 20px; line-height: 1.4;
   }
+  
+  /* Шапка */
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #222; }
   .logo { font-size: 20px; font-weight: 800; letter-spacing: 1px; color: #fff; }
   .logo span { color: #ff5e00; }
+  
+  /* Кнопка корзины в шапке */
+  #cartBtnHeader {
+    width: auto; padding: 8px 15px; font-size: 14px; margin: 0; border-radius: 20px;
+    background: #ff5e00; color: #fff; font-weight: 600; border: none; cursor: pointer;
+  }
+
+  /* Поиск и фильтры */
   .search-bar { width: 100%; padding: 12px 15px; background: #141414; border: 1px solid #333; border-radius: 10px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; }
   .search-bar:focus { border-color: #ff5e00; }
   .filters { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
   .filters::-webkit-scrollbar { display: none; }
   .filter-btn { background: #141414; border: 1px solid #333; color: #888; padding: 8px 16px; border-radius: 20px; font-size: 13px; white-space: nowrap; cursor: pointer; transition: 0.2s; }
   .filter-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; }
+
+  /* Сетка товаров */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
   .card { background: #141414; border: 1px solid #222; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; transition: 0.3s; position: relative; }
   .card:hover { border-color: #ff5e00; box-shadow: 0 0 15px rgba(255, 94, 0, 0.15); }
+  
+  /* Сердечко */
   .fav-btn { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
   .fav-btn.active { color: #ff5e00; }
+
   .card img { width: 100%; border-radius: 10px; height: 140px; object-fit: cover; background: #222; margin-bottom: 10px; }
   .card h3 { font-size: 16px; margin-bottom: 6px; color: #fff; font-weight: 600; padding-right: 25px; }
   .price { color: #ff5e00; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+  
   .stock-no { color: #666; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
   .stock-yes { color: #888; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  
   select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: #e0e0e0; font-size: 14px; outline: none; }
   select:focus { border-color: #ff5e00; }
   button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
   button:hover { background: #e65400; }
   button:disabled { background: #222; color: #555; cursor: not-allowed; border: 1px solid #333; }
-  
+
+  /* Панель корзины */
   #cartPanel { position: fixed; top: 0; right: -100%; width: 85%; height: 100%; background: #111; border-left: 1px solid #222; padding: 20px; transition: right 0.3s; overflow-y: auto; z-index: 10; }
   #cartPanel.open { right: 0; }
   #cartPanel h2 { color: #fff; margin-bottom: 20px; font-weight: 600; }
@@ -48,6 +63,7 @@
   .qty-controls button { width: 32px; height: 32px; padding: 0; font-size: 18px; background: #222; color: #ff5e00; border: 1px solid #333; }
   .qty-controls button:hover { background: #333; }
   .qty-controls span { font-size: 14px; color: #fff; }
+  
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; }
 </style>
 </head>
@@ -55,7 +71,7 @@
 
 <div class="header">
   <div class="logo">VAPE<span>SHOP</span></div>
-  <button id="cartBtnHeader" onclick="toggleCart()" style="width: auto; padding: 8px 15px; font-size: 14px; margin: 0; border-radius: 20px;">🛒 Корзина (<span id="cartCountHeader">0</span>)</button>
+  <button id="cartBtnHeader" onclick="toggleCart()">🛒 Корзина (<span id="cartCountHeader">0</span>)</button>
 </div>
 
 <input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderProducts()">
@@ -67,8 +83,6 @@
 </div>
 
 <div class="grid" id="products"></div>
-
-
 
 <div id="cartPanel">
   <h2>Корзина</h2>
@@ -184,7 +198,7 @@ function changeQty(key, delta) {
 }
 
 function updateCart() {
-const count = cart.reduce((s, i) => s + i.qty, 0);
+  const count = cart.reduce((s, i) => s + i.qty, 0);
   document.getElementById('cartCountHeader').innerText = count;
   let total = 0;
   document.getElementById('cartItems').innerHTML = cart.map(i => {
@@ -215,17 +229,12 @@ function checkout() {
   });
   const total = cart.reduce((s, i) => s + products.find(x => x.id === i.id).price * i.qty, 0);
   
-  // Формируем текст заказа без переносов строк (через запятую), чтобы Телеграм его не ломал
   const text = `Заказ: ${lines.join(', ')}. Итого: ${total} ₽`;
-  
-  // Внутри Телеграма используем Telegram API, чтобы открыть чат. Снаружи — обычную ссылку.
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
   
   if (window.Telegram && window.Telegram.WebApp) {
-    // Если открыто в Телеграме, используем встроенный метод
     window.Telegram.WebApp.openTelegramLink(tgLink);
   } else {
-    // Если открыто в браузере
     window.open(tgLink, '_blank');
   }
 }
