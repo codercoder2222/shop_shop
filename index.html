@@ -3,74 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VAPE SHOP</title>
+<title>CAPITAL CARTEL</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap');
+
   /* Базовые настройки */
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+  
   body { 
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-    background: #0a0a0a; color: #e0e0e0; padding: 20px; line-height: 1.4;
+    background: radial-gradient(circle at top right, #1a0b00, #050505 70%); 
+    color: #e0e0e0; 
+    padding: 20px; 
+    line-height: 1.4;
+    min-height: 100vh;
   }
   
-  /* Шапка */
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #222; }
-  .logo { font-size: 20px; font-weight: 800; letter-spacing: 1px; color: #fff; }
-  .logo span { color: #ff5e00; }
+  /* Шапка (стеклянная) */
+  .header { 
+    display: flex; justify-content: space-between; align-items: center; 
+    margin-bottom: 25px; padding: 15px 20px; 
+    background: rgba(20, 20, 20, 0.6);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 94, 0, 0.2);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+  }
+  .logo { 
+    font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #fff; 
+    text-shadow: 0 0 10px rgba(255,255,255,0.3);
+  }
+  .logo span { 
+    color: #ff5e00; 
+    text-shadow: 0 0 15px #ff5e00, 0 0 30px #ff5e00;
+  }
   
-  /* Кнопка корзины в шапке */
+  /* Кнопка корзины */
   #cartBtnHeader {
-    width: auto; padding: 8px 15px; font-size: 14px; margin: 0; border-radius: 20px;
-    background: #ff5e00; color: #fff; font-weight: 600; border: none; cursor: pointer;
+    width: auto; padding: 10px 20px; font-size: 14px; margin: 0; border-radius: 30px;
+    background: linear-gradient(90deg, #ff5e00, #ff8c00); 
+    color: #fff; font-weight: 800; border: none; cursor: pointer;
+    box-shadow: 0 0 15px rgba(255, 94, 0, 0.5);
+    transition: 0.3s;
   }
+  #cartBtnHeader:hover { transform: scale(1.05); box-shadow: 0 0 25px rgba(255, 94, 0, 0.8); }
 
   /* Поиск и фильтры */
-  .search-bar { width: 100%; padding: 12px 15px; background: #141414; border: 1px solid #333; border-radius: 10px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; }
-  .search-bar:focus { border-color: #ff5e00; }
-  .filters { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 5px; }
+  .search-bar { 
+    width: 100%; padding: 15px 20px; 
+    background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 15px; 
+    color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; 
+    transition: 0.3s;
+  }
+  .search-bar:focus { border-color: #ff5e00; box-shadow: 0 0 15px rgba(255, 94, 0, 0.3); }
+  
+  .filters { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 25px; padding-bottom: 5px; }
   .filters::-webkit-scrollbar { display: none; }
-  .filter-btn { background: #141414; border: 1px solid #333; color: #888; padding: 8px 16px; border-radius: 20px; font-size: 13px; white-space: nowrap; cursor: pointer; transition: 0.2s; }
-  .filter-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; }
+  .filter-btn { 
+    background: rgba(20, 20, 20, 0.8); border: 1px solid #333; color: #888; 
+    padding: 10px 18px; border-radius: 30px; font-size: 13px; font-weight: 600;
+    white-space: nowrap; cursor: pointer; transition: 0.3s; 
+  }
+  .filter-btn.active { 
+    background: #ff5e00; border-color: #ff5e00; color: #fff; 
+    box-shadow: 0 0 15px rgba(255, 94, 0, 0.5);
+  }
 
   /* Сетка товаров */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-  .card { background: #141414; border: 1px solid #222; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; transition: 0.3s; position: relative; }
-  .card:hover { border-color: #ff5e00; box-shadow: 0 0 15px rgba(255, 94, 0, 0.15); }
+  
+  .card { 
+    background: rgba(20, 20, 20, 0.7); 
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px; 
+    padding: 12px; 
+    display: flex; flex-direction: column; 
+    transition: all 0.3s ease; 
+    position: relative;
+    overflow: hidden;
+  }
+  
+  /* Свечение карточки при наведении */
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 0%, rgba(255, 94, 0, 0.15), transparent 70%);
+    opacity: 0; transition: 0.3s; pointer-events: none;
+  }
+  .card:hover { 
+    transform: translateY(-5px); 
+    border-color: #ff5e00; 
+    box-shadow: 0 10px 30px rgba(255, 94, 0, 0.2); 
+  }
+  .card:hover::before { opacity: 1; }
   
   /* Сердечко */
-  .fav-btn { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
-  .fav-btn.active { color: #ff5e00; }
+  .fav-btn { 
+    position: absolute; top: 20px; right: 20px; 
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; 
+    width: 36px; height: 36px; font-size: 18px; 
+    display: flex; align-items: center; justify-content: center; 
+    cursor: pointer; z-index: 2; transition: 0.3s;
+  }
+  .fav-btn:hover { transform: scale(1.1); }
+  .fav-btn.active { 
+    color: #ff5e00; text-shadow: 0 0 10px #ff5e00; border-color: #ff5e00; 
+  }
 
-  .card img { width: 100%; border-radius: 10px; height: 140px; object-fit: cover; background: #222; margin-bottom: 10px; }
-  .card h3 { font-size: 16px; margin-bottom: 6px; color: #fff; font-weight: 600; padding-right: 25px; }
-  .price { color: #ff5e00; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+  .card img { 
+    width: 100%; border-radius: 12px; height: 140px; object-fit: cover; 
+    background: #1a1a1a; margin-bottom: 12px; 
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+  }
+  .card h3 { font-size: 15px; margin-bottom: 6px; color: #fff; font-weight: 800; padding-right: 30px; }
+  .price { 
+    color: #ff5e00; font-weight: 800; font-size: 20px; margin-bottom: 8px; 
+    text-shadow: 0 0 10px rgba(255, 94, 0, 0.4);
+  }
   
-  .stock-no { color: #666; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .stock-yes { color: #888; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stock-no { color: #ff3333; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
+  .stock-yes { color: #55ff88; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
   
-  select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: #e0e0e0; font-size: 14px; outline: none; }
-  select:focus { border-color: #ff5e00; }
-  button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-  button:hover { background: #e65400; }
-  button:disabled { background: #222; color: #555; cursor: not-allowed; border: 1px solid #333; }
+  select { 
+    width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 10px; 
+    border: 1px solid #333; background: #111; color: #e0e0e0; font-size: 13px; outline: none; 
+  }
+  
+  /* Основная кнопка "В корзину" */
+  .card button { 
+    width: 100%; padding: 12px; border: none; border-radius: 12px; 
+    background: rgba(255, 94, 0, 0.1); 
+    border: 1px solid #ff5e00;
+    color: #ff5e00; font-size: 14px; font-weight: 800; 
+    cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .card button:hover { 
+    background: #ff5e00; color: #fff; 
+    box-shadow: 0 0 20px rgba(255, 94, 0, 0.6);
+  }
+  .card button:disabled { 
+    background: #1a1a1a; color: #555; border-color: #333; cursor: not-allowed; box-shadow: none; 
+  }
 
   /* Панель корзины */
-  #cartPanel { position: fixed; top: 0; right: -100%; width: 85%; height: 100%; background: #111; border-left: 1px solid #222; padding: 20px; transition: right 0.3s; overflow-y: auto; z-index: 10; }
+  #cartPanel { 
+    position: fixed; top: 0; right: -100%; width: 85%; height: 100%; 
+    background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(20px);
+    border-left: 1px solid rgba(255, 94, 0, 0.3); 
+    padding: 25px; transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+    overflow-y: auto; z-index: 10;
+    box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+  }
   #cartPanel.open { right: 0; }
-  #cartPanel h2 { color: #fff; margin-bottom: 20px; font-weight: 600; }
-  .cart-item { border-bottom: 1px solid #222; padding: 15px 0; font-size: 14px; }
-  .qty-controls { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
-  .qty-controls button { width: 32px; height: 32px; padding: 0; font-size: 18px; background: #222; color: #ff5e00; border: 1px solid #333; }
-  .qty-controls button:hover { background: #333; }
-  .qty-controls span { font-size: 14px; color: #fff; }
+  #cartPanel h2 { 
+    color: #fff; margin-bottom: 20px; font-weight: 800; 
+    text-shadow: 0 0 10px rgba(255,255,255,0.2); 
+  }
+  .cart-item { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 15px 0; font-size: 14px; }
+  .qty-controls { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .qty-controls button { 
+    width: 36px; height: 36px; padding: 0; font-size: 18px; 
+    background: #1a1a1a; color: #ff5e00; border: 1px solid #333; border-radius: 10px;
+    transition: 0.2s;
+  }
+  .qty-controls button:hover { background: #ff5e00; color: #fff; box-shadow: 0 0 10px #ff5e00; }
+  .qty-controls span { font-size: 15px; color: #fff; font-weight: 600; }
   
-  .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; }
+  .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
+
+  /* Кнопка Оформить */
+  #cartPanel > button:first-of-type {
+    background: linear-gradient(90deg, #ff5e00, #ff8c00);
+    box-shadow: 0 0 20px rgba(255, 94, 0, 0.4);
+    font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+  }
 </style>
 </head>
 <body>
 
 <div class="header">
-  <div class="logo">VAPE<span>SHOP</span></div>
+  <div class="logo">CAPITAL<span>CARTEL</span></div>
   <button id="cartBtnHeader" onclick="toggleCart()">🛒 Корзина (<span id="cartCountHeader">0</span>)</button>
 </div>
 
@@ -88,9 +201,9 @@
 <div id="cartPanel">
   <h2>Корзина</h2>
   <div id="cartItems"></div>
-  <p style="margin:20px 0; font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00;" id="cartTotal">0</b> ₽</p>
+  <p style="margin:20px 0; font-size:20px; color:#fff;">Итого: <b style="color:#ff5e00; text-shadow: 0 0 10px rgba(255,94,0,0.5);" id="cartTotal">0</b> ₽</p>
   <button onclick="checkout()">Оформить заказ</button>
-  <button onclick="toggleCart()" style="background:#222; margin-top:10px;">Закрыть</button>
+  <button onclick="toggleCart()" style="background:#1a1a1a; color:#888; margin-top:10px; border:1px solid #333;">Закрыть</button>
 </div>
 
 <script>
@@ -206,12 +319,12 @@ function updateCart() {
     const p = products.find(x => x.id === i.id);
     total += p.price * i.qty;
     return `<div class="cart-item">
-      <div style="color:#fff; margin-bottom:4px;">${p.name}${i.flavor ? ` (${i.flavor})` : ''}</div>
+      <div style="color:#fff; margin-bottom:4px; font-weight:600;">${p.name}${i.flavor ? ` (${i.flavor})` : ''}</div>
       <div class="qty-controls">
         <button onclick="changeQty('${i.key}', -1)">−</button>
         <span>${i.qty} шт</span>
         <button onclick="changeQty('${i.key}', 1)">+</button>
-        <span style="margin-left:auto; color:#ff5e00; font-weight:bold;">${p.price * i.qty} ₽</span>
+        <span style="margin-left:auto; color:#ff5e00; font-weight:800; font-size:16px;">${p.price * i.qty} ₽</span>
       </div>
     </div>`;
   }).join('') || '<p style="color:#666;">Корзина пуста</p>';
