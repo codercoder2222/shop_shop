@@ -32,10 +32,7 @@
   .card .price { color: #ff5e00; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
   .card .stock { font-size: 11px; color: #888; margin-bottom: 8px; }
   
-  /* Поле позиции */
-  .pos-row {
-    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
-  }
+  .pos-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
   .pos-row label { font-size: 11px; color: #888; white-space: nowrap; }
   .pos-input {
     width: 60px; padding: 6px; margin: 0; text-align: center;
@@ -149,7 +146,7 @@ async function uploadImage() {
     status.innerText = "Ошибка: " + error.message;
     status.style.color = "#ff3333";
   } else {
-    const { data: urlData } = await supabaseClient.storage
+    const { data: urlData } = supabaseClient.storage
       .from('images')
       .getPublicUrl(fileName);
       
@@ -191,7 +188,7 @@ async function loadAdminProducts() {
       
       <div class="pos-row">
         <label>Позиция:</label>
-        <input type="number" class="pos-input" id="pos-${p.id}" value="${p.sort_order ?? idx}" min="0">
+        <input type="number" class="pos-input" id="pos-${p.id}" value="${p.sort_order ?? idx}" min="-1">
         <button class="btn-pos" onclick="changePosition(${p.id})">Сменить</button>
       </div>
       
@@ -203,11 +200,11 @@ async function loadAdminProducts() {
   `).join('');
 }
 
-// Смена позиции с обменом, если занято
+// Смена позиции с обменом и поддержкой -1
 async function changePosition(id) {
   const input = document.getElementById(`pos-${id}`);
   const newPos = parseInt(input.value);
-  if (isNaN(newPos) || newPos < 0) return alert('Введи нормальный номер позиции (0 или больше)');
+  if (isNaN(newPos) || newPos < -1) return alert('Введи число: -1 (без позиции) или 0 и больше');
 
   const { data: all, error } = await supabaseClient.from('products').select('id, sort_order');
   if (error) return alert('Ошибка: ' + error.message);
@@ -216,6 +213,13 @@ async function changePosition(id) {
   if (!me) return alert('Товар не найден');
 
   const oldPos = me.sort_order ?? 0;
+
+  if (newPos === -1) {
+    // Сбрасываем позицию в -1, ничего ни с кем не меняем
+    await supabaseClient.from('products').update({ sort_order: -1 }).eq('id', id);
+    loadAdminProducts();
+    return;
+  }
 
   // Ищем товар, который уже сидит на этой позиции
   const occupant = all.find(x => x.id !== id && (x.sort_order ?? 0) === newPos);
