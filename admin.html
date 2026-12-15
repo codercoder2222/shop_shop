@@ -25,18 +25,30 @@
   
   .card { 
     background: #141414; border: 1px solid #222; border-radius: 16px; padding: 10px; 
-    display: flex; flex-direction: column; position: relative;
-    cursor: grab; touch-action: none; transition: 0.2s;
+    display: flex; flex-direction: column; transition: 0.2s; position: relative;
   }
-  .card:active { cursor: grabbing; }
-  .card.dragging { opacity: 0.4; border: 1px dashed #ff5e00; }
   .card img { width: 100%; border-radius: 10px; height: 100px; object-fit: cover; background: #222; margin-bottom: 8px; }
   .card h3 { font-size: 13px; margin-bottom: 4px; color: #fff; font-weight: 600; }
-  .card .price { color: #ff5e00; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .card .price { color: #ff5e00; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
   .card .stock { font-size: 11px; color: #888; margin-bottom: 8px; }
   
+  /* Поле позиции */
+  .pos-row {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  }
+  .pos-row label { font-size: 11px; color: #888; white-space: nowrap; }
+  .pos-input {
+    width: 60px; padding: 6px; margin: 0; text-align: center;
+    background: #0a0a0a; border: 1px solid #333; border-radius: 6px;
+    color: #ff5e00; font-weight: 800; font-size: 14px;
+  }
+  .btn-pos {
+    width: auto; flex: 1; padding: 6px 8px; font-size: 11px; margin: 0;
+    border-radius: 8px; background: #6c5ce7;
+  }
+  
   .card-actions { display: flex; gap: 6px; margin-top: auto; }
-  .card-actions button { width: auto; flex: 1; padding: 6px 0; font-size: 11px; margin: 0; border-radius: 8px; }
+  .card-actions button { width: auto; flex: 1; padding: 8px 0; font-size: 11px; margin: 0; border-radius: 8px; }
   .btn-edit { background: #2AABEE; }
   .btn-delete { background: #ff3333; }
   
@@ -44,12 +56,15 @@
   .hidden { display: none !important; }
   #loader { text-align: center; color: #ff5e00; margin: 20px 0; }
   #formTitle { color: #ff5e00; margin-bottom: 15px; font-size: 18px; }
-  .sort-hint { font-size: 12px; color: #888; margin-bottom: 12px; }
+  
+  .form-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-buttons button { flex: 1; margin-bottom: 0; }
+  .btn-delete-form { background: #ff3333; }
 </style>
 </head>
 <body>
 
-<div class="container">
+<div class="container" id="top">
   <h1>CAPITAL CARTEL Админка</h1>
   <a href="index.html" style="color: #888; font-size: 14px; display: block; margin-bottom: 20px;">← Вернуться в магазин</a>
 
@@ -82,11 +97,13 @@
       <option value="Поды">Поды</option>
     </select>
     
-    <button onclick="saveProduct()" id="saveBtn">Добавить товар в базу</button>
-    <button onclick="resetForm()" id="cancelBtn" class="btn-cancel hidden" style="margin-top:10px;">Отменить редактирование</button>
+    <div class="form-buttons">
+      <button onclick="saveProduct()" id="saveBtn">Добавить товар</button>
+      <button onclick="resetForm()" id="cancelBtn" class="btn-cancel hidden">Отменить</button>
+      <button onclick="deleteCurrentProduct()" id="deleteBtnForm" class="btn-delete-form hidden">Удалить</button>
+    </div>
 
-    <h2 style="margin-top: 30px;">Текущие товары (сортировка)</h2>
-    <p class="sort-hint">Зажми карточку и тащи пальцем или мышкой, чтобы поменять порядок. Отпустил — сохранилось.</p>
+    <h2 style="margin-top: 30px;">Текущие товары</h2>
     <div id="loader">Загрузка...</div>
     <div id="adminProductsList" class="admin-grid"></div>
   </div>
@@ -97,8 +114,10 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ⚠️ ТУТ ТВОЙ ПАРОЛЬ. ЗАМЕНИ "admin" НА СВОЙ.
+// ⚠️ ТВОЙ ПАРОЛЬ
 const ADMIN_PASSWORD = "CapitalDNCartel";
+
+let currentEditId = null;
 
 function login() {
   const pass = document.getElementById('passwordInput').value;
@@ -130,7 +149,7 @@ async function uploadImage() {
     status.innerText = "Ошибка: " + error.message;
     status.style.color = "#ff3333";
   } else {
-    const { data: urlData } = supabaseClient.storage
+    const { data: urlData } = await supabaseClient.storage
       .from('images')
       .getPublicUrl(fileName);
       
@@ -163,98 +182,54 @@ async function loadAdminProducts() {
     return;
   }
 
-  document.getElementById('adminProductsList').innerHTML = data.map(p => `
-    <div class="card" draggable="true" data-id="${p.id}">
+  document.getElementById('adminProductsList').innerHTML = data.map((p, idx) => `
+    <div class="card" data-id="${p.id}">
       <img src="${p.img || 'https://via.placeholder.com/150?text=No+Photo'}" alt="${p.name}">
       <h3>${p.name}</h3>
       <div class="price">${p.price} ₽</div>
       <div class="stock">${p.qty} шт | ${p.category}</div>
+      
+      <div class="pos-row">
+        <label>Позиция:</label>
+        <input type="number" class="pos-input" id="pos-${p.id}" value="${p.sort_order ?? idx}" min="0">
+        <button class="btn-pos" onclick="changePosition(${p.id})">Сменить</button>
+      </div>
+      
       <div class="card-actions">
-        <button class="btn-edit" onclick="event.stopPropagation(); editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})">✏️</button>
-        <button class="btn-delete" onclick="event.stopPropagation(); deleteProduct(${p.id})">🗑</button>
+        <button class="btn-edit" onclick='editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})'>Изменить</button>
+        <button class="btn-delete" onclick="deleteProduct(${p.id})">Удалить</button>
       </div>
     </div>
   `).join('');
-
-  initSortable();
 }
 
-function initSortable() {
-  const list = document.getElementById('adminProductsList');
-  let draggedItem = null;
+// Смена позиции с обменом, если занято
+async function changePosition(id) {
+  const input = document.getElementById(`pos-${id}`);
+  const newPos = parseInt(input.value);
+  if (isNaN(newPos) || newPos < 0) return alert('Введи нормальный номер позиции (0 или больше)');
 
-  list.querySelectorAll('.card').forEach(item => {
-    item.addEventListener('dragstart', (e) => {
-      draggedItem = item;
-      item.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-    });
+  const { data: all, error } = await supabaseClient.from('products').select('id, sort_order');
+  if (error) return alert('Ошибка: ' + error.message);
 
-    item.addEventListener('dragend', async () => {
-      item.classList.remove('dragging');
-      draggedItem = null;
-      await saveOrder();
-    });
+  const me = all.find(x => x.id === id);
+  if (!me) return alert('Товар не найден');
 
-    item.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      const afterElement = getDragAfterElement(list, e.clientX, e.clientY);
-      if (afterElement == null) {
-        list.appendChild(draggedItem);
-      } else {
-        list.insertBefore(draggedItem, afterElement);
-      }
-    });
+  const oldPos = me.sort_order ?? 0;
 
-    let touchItem = null;
-    item.addEventListener('touchstart', (e) => {
-      touchItem = item;
-      item.classList.add('dragging');
-    }, { passive: true });
+  // Ищем товар, который уже сидит на этой позиции
+  const occupant = all.find(x => x.id !== id && (x.sort_order ?? 0) === newPos);
 
-    item.addEventListener('touchmove', (e) => {
-      if (!touchItem) return;
-      e.preventDefault();
-      const touch = e.touches[0];
-      const afterElement = getDragAfterElement(list, touch.clientX, touch.clientY);
-      if (afterElement == null) {
-        list.appendChild(touchItem);
-      } else {
-        list.insertBefore(touchItem, afterElement);
-      }
-    }, { passive: false });
-
-    item.addEventListener('touchend', async () => {
-      if (touchItem) {
-        touchItem.classList.remove('dragging');
-        touchItem = null;
-        await saveOrder();
-      }
-    });
-  });
-}
-
-function getDragAfterElement(container, x, y) {
-  const elements = [...container.querySelectorAll('.card:not(.dragging)')];
-  return elements.reduce((closest, child) => {
-    const box = child.getBoundingClientRect();
-    const offsetX = x - (box.left + box.width / 2);
-    const offsetY = y - (box.top + box.height / 2);
-    const distance = Math.hypot(offsetX, offsetY);
-    if (distance < closest.distance) {
-      return { distance, element: child };
-    } else {
-      return closest;
-    }
-  }, { distance: Number.POSITIVE_INFINITY }).element;
-}
-
-async function saveOrder() {
-  const items = [...document.querySelectorAll('#adminProductsList .card')];
-  for (let i = 0; i < items.length; i++) {
-    const id = items[i].dataset.id;
-    await supabaseClient.from('products').update({ sort_order: i }).eq('id', id);
+  if (occupant) {
+    // Меняемся: занявший получает старую позицию
+    await supabaseClient.from('products').update({ sort_order: newPos }).eq('id', id);
+    await supabaseClient.from('products').update({ sort_order: oldPos }).eq('id', occupant.id);
+  } else {
+    // Просто ставим на свободную позицию
+    await supabaseClient.from('products').update({ sort_order: newPos }).eq('id', id);
   }
+
+  loadAdminProducts();
 }
 
 async function saveProduct() {
@@ -278,6 +253,11 @@ async function saveProduct() {
     if (error) alert('Ошибка обновления: ' + error.message);
     else { alert('Товар обновлён!'); resetForm(); loadAdminProducts(); }
   } else {
+    // При добавлении ставим позицию в конец, если не указана
+    const { data: all } = await supabaseClient.from('products').select('sort_order');
+    const maxOrder = all && all.length ? Math.max(...all.map(x => x.sort_order ?? 0)) : -1;
+    productData.sort_order = maxOrder + 1;
+
     const { error } = await supabaseClient.from('products').insert([productData]);
     if (error) alert('Ошибка добавления: ' + error.message);
     else { alert('Товар добавлен!'); resetForm(); loadAdminProducts(); }
@@ -285,9 +265,11 @@ async function saveProduct() {
 }
 
 function editProduct(p) {
+  currentEditId = p.id;
   document.getElementById('formTitle').innerText = 'Редактировать товар';
   document.getElementById('saveBtn').innerText = 'Сохранить изменения';
   document.getElementById('cancelBtn').classList.remove('hidden');
+  document.getElementById('deleteBtnForm').classList.remove('hidden');
   document.getElementById('uploadStatus').innerText = '';
 
   document.getElementById('pId').value = p.id;
@@ -298,13 +280,15 @@ function editProduct(p) {
   document.getElementById('pFlavors').value = p.flavors ? p.flavors.join(', ') : '';
   document.getElementById('pCategory').value = p.category || 'Жижи';
   
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function resetForm() {
+  currentEditId = null;
   document.getElementById('formTitle').innerText = 'Добавить новый товар';
-  document.getElementById('saveBtn').innerText = 'Добавить товар в базу';
+  document.getElementById('saveBtn').innerText = 'Добавить товар';
   document.getElementById('cancelBtn').classList.add('hidden');
+  document.getElementById('deleteBtnForm').classList.add('hidden');
   document.getElementById('uploadStatus').innerText = '';
   document.getElementById('pImageFile').value = '';
   
@@ -320,7 +304,12 @@ async function deleteProduct(id) {
   if (!confirm('Точно удалить этот товар?')) return;
   const { error } = await supabaseClient.from('products').delete().eq('id', id);
   if (error) alert('Ошибка при удалении: ' + error.message);
-  else loadAdminProducts();
+  else { resetForm(); loadAdminProducts(); }
+}
+
+async function deleteCurrentProduct() {
+  if (!currentEditId) return;
+  await deleteProduct(currentEditId);
 }
 </script>
 </body>
