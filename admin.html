@@ -21,20 +21,12 @@
   .btn-cancel { background: #333; }
   .btn-remove-photo { background: #ff3333; padding: 8px; font-size: 13px; margin-bottom: 15px; }
   
-  /* Сетка карточек как на сайте */
   .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   
   .card { 
-    background: #141414; 
-    border: 1px solid #222; 
-    border-radius: 16px; 
-    padding: 10px; 
-    display: flex; 
-    flex-direction: column; 
-    position: relative;
-    cursor: grab;
-    touch-action: none;
-    transition: 0.2s;
+    background: #141414; border: 1px solid #222; border-radius: 16px; padding: 10px; 
+    display: flex; flex-direction: column; position: relative;
+    cursor: grab; touch-action: none; transition: 0.2s;
   }
   .card:active { cursor: grabbing; }
   .card.dragging { opacity: 0.4; border: 1px dashed #ff5e00; }
@@ -44,10 +36,7 @@
   .card .stock { font-size: 11px; color: #888; margin-bottom: 8px; }
   
   .card-actions { display: flex; gap: 6px; margin-top: auto; }
-  .card-actions button { 
-    width: auto; flex: 1; padding: 6px 0; font-size: 11px; margin: 0; 
-    border-radius: 8px;
-  }
+  .card-actions button { width: auto; flex: 1; padding: 6px 0; font-size: 11px; margin: 0; border-radius: 8px; }
   .btn-edit { background: #2AABEE; }
   .btn-delete { background: #ff3333; }
   
@@ -108,6 +97,7 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// ⚠️ ТУТ ТВОЙ ПАРОЛЬ. ЗАМЕНИ "admin" НА СВОЙ.
 const ADMIN_PASSWORD = "CapitalDNCartel";
 
 function login() {
@@ -194,7 +184,6 @@ function initSortable() {
   let draggedItem = null;
 
   list.querySelectorAll('.card').forEach(item => {
-    // Мышь
     item.addEventListener('dragstart', (e) => {
       draggedItem = item;
       item.classList.add('dragging');
@@ -217,7 +206,6 @@ function initSortable() {
       }
     });
 
-    // Палец (телефон)
     let touchItem = null;
     item.addEventListener('touchstart', (e) => {
       touchItem = item;
@@ -246,7 +234,6 @@ function initSortable() {
   });
 }
 
-// Поиск ближайшего элемента для вставки (учитывает и X, и Y)
 function getDragAfterElement(container, x, y) {
   const elements = [...container.querySelectorAll('.card:not(.dragging)')];
   return elements.reduce((closest, child) => {
