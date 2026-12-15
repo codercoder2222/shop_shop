@@ -169,11 +169,10 @@ function removePhoto() {
 }
 
 async function loadAdminProducts() {
-  // Сортируем: сначала активные (is_free=false), потом свободные; внутри — по sort_order, потом по id
+  // Сортируем ТОЛЬКО по sort_order и id — is_free не участвует, чтобы -1 не убегали
   const { data, error } = await supabaseClient
     .from('products')
     .select('*')
-    .order('is_free', { ascending: true })
     .order('sort_order', { ascending: true })
     .order('id', { ascending: true });
   
@@ -224,8 +223,8 @@ async function changePosition(id) {
   const oldPos = me.sort_order ?? 0;
 
   if (newPos === -1) {
-    // Помечаем свободным, но sort_order НЕ меняем — товар остаётся на месте
-    await supabaseClient.from('products').update({ is_free: true, sort_order: oldPos }).eq('id', id);
+    // Просто помечаем как свободный, sort_order НЕ меняем — товар остаётся на месте
+    await supabaseClient.from('products').update({ is_free: true }).eq('id', id);
     loadAdminProducts();
     return;
   }
