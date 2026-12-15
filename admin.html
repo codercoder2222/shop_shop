@@ -3,85 +3,130 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Админка - VAPE SHOP</title>
+<title>CAPITAL CARTEL</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a0a0a; color: #e0e0e0; padding: 20px; line-height: 1.4; }
-  h1, h2 { color: #fff; margin-bottom: 15px; }
-  .container { max-width: 600px; margin: 0 auto; }
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
   
-  input, select { width: 100%; padding: 12px; margin-bottom: 12px; background: #141414; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
-  input:focus { border-color: #ff5e00; }
-  input[type="file"] { padding: 8px; background: #222; border: 1px dashed #555; cursor: pointer; }
+  body { 
+    background: radial-gradient(circle at top right, #1a0b00, #050505 70%); 
+    color: #e0e0e0; 
+    padding: 20px; 
+    line-height: 1.4;
+    min-height: 100vh;
+  }
   
-  button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
-  button:hover { background: #e65400; }
-  button:disabled { background: #555; cursor: wait; }
-  .btn-cancel { background: #333; }
-  .btn-remove-photo { background: #ff3333; padding: 8px; font-size: 13px; margin-bottom: 15px; }
-  .btn-remove-photo:hover { background: #cc0000; }
+  .header { 
+    display: flex; justify-content: space-between; align-items: center; 
+    margin-bottom: 25px; padding: 15px; 
+    background: rgba(20, 20, 20, 0.6);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 94, 0, 0.2);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+    gap: 10px;
+  }
+  .logo { 
+    font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #fff; 
+    text-shadow: 0 0 10px rgba(255,255,255,0.3);
+    white-space: nowrap;
+  }
+  .logo span { color: #ff5e00; text-shadow: 0 0 15px #ff5e00; }
   
-  .product-item { background: #141414; border: 1px solid #222; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .product-info h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
-  .product-info p { font-size: 13px; color: #888; }
-  .product-img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; margin-right: 10px; }
+  #cartBtnHeader {
+    width: auto; padding: 10px 15px; font-size: 13px; margin: 0; border-radius: 30px;
+    background: linear-gradient(90deg, #ff5e00, #ff8c00); 
+    color: #fff; font-weight: 800; border: none; cursor: pointer;
+    box-shadow: 0 0 15px rgba(255, 94, 0, 0.5);
+    transition: 0.3s; white-space: nowrap;
+  }
+
+  .search-bar { width: 100%; padding: 15px 20px; background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 15px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; transition: 0.3s; }
+  .search-bar:focus { border-color: #ff5e00; }
   
-  .actions { display: flex; gap: 10px; }
-  .btn-edit { width: auto; padding: 8px 15px; font-size: 13px; background: #2AABEE; margin: 0; }
-  .btn-delete { width: auto; padding: 8px 15px; font-size: 13px; background: #ff3333; margin: 0; }
+  .filters { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 25px; padding-bottom: 5px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-btn { background: rgba(20, 20, 20, 0.8); border: 1px solid #333; color: #888; padding: 10px 18px; border-radius: 30px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: 0.3s; }
+  .filter-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; box-shadow: 0 0 10px rgba(255, 94, 0, 0.3); }
+  .filter-btn.fav-tab.active { background: #ff2d55; border-color: #ff2d55; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  .card { background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; transition: all 0.3s ease; position: relative; overflow: hidden; }
+  .card:hover { transform: translateY(-3px); border-color: #ff5e00; }
   
-  #loginScreen { text-align: center; margin-top: 50px; }
-  .hidden { display: none !important; }
-  #loader { text-align: center; color: #ff5e00; margin: 20px 0; }
-  #formTitle { color: #ff5e00; margin-bottom: 15px; font-size: 18px; }
+  .card img { width: 100%; border-radius: 12px; height: 140px; object-fit: cover; background: #1a1a1a; margin-bottom: 12px; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; color: #fff; font-weight: 800; }
+  .price { color: #ff5e00; font-weight: 800; font-size: 20px; margin-bottom: 8px; }
+  
+  .stock-no { color: #ff3333; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
+  .stock-yes { color: #55ff88; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
+  
+  select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #333; background: #111; color: #e0e0e0; font-size: 13px; outline: none; }
+  
+  .fav-btn { background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; width: 32px; height: 32px; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; flex-shrink: 0; }
+  .fav-btn.active { color: #ff5e00; border-color: #ff5e00; }
+
+  .card button.add-btn { width: 100%; padding: 12px; border: none; border-radius: 12px; background: rgba(255, 94, 0, 0.1); border: 1px solid #ff5e00; color: #ff5e00; font-size: 14px; font-weight: 800; cursor: pointer; transition: 0.3s; text-transform: uppercase; }
+  .card button.add-btn:hover { background: #ff5e00; color: #fff; }
+  .card button.add-btn:disabled { background: #1a1a1a; color: #555; border-color: #333; cursor: not-allowed; }
+
+  #cartPanel { position: fixed; top: 0; right: -100%; width: 85%; height: 100%; background: rgba(10, 10, 10, 0.98); backdrop-filter: blur(20px); border-left: 1px solid rgba(255, 94, 0, 0.3); padding: 20px; transition: right 0.3s ease; overflow-y: auto; z-index: 10; }
+  #cartPanel.open { right: 0; }
+  
+  .cart-header { display: flex; align-items: center; margin-bottom: 20px; gap: 15px; }
+  .back-btn { background: none; border: none; color: #ff5e00; font-size: 24px; cursor: pointer; padding: 0; width: auto; font-weight: bold; line-height: 1; }
+  .cart-header h2 { color: #fff; font-weight: 800; font-size: 20px; margin: 0; }
+
+  .cart-item { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 15px 0; font-size: 14px; }
+  .qty-controls { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .qty-controls button { width: 32px; height: 32px; padding: 0; font-size: 16px; background: #1a1a1a; color: #ff5e00; border: 1px solid #333; border-radius: 8px; cursor: pointer; }
+  .qty-controls span { font-size: 15px; color: #fff; font-weight: 600; }
+  
+  #checkoutBtn {
+    width: 100%; padding: 15px; border-radius: 12px; 
+    background: #1a1a1a; border: 1px solid #ff5e00; color: #ff5e00; 
+    font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+    cursor: pointer; transition: 0.3s; margin-top: 10px;
+  }
+  #checkoutBtn:hover { background: #ff5e00; color: #fff; box-shadow: 0 0 15px rgba(255, 94, 0, 0.4); }
+
+  .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <h1>VAPE SHOP Админка</h1>
-  <a href="index.html" style="color: #888; font-size: 14px; display: block; margin-bottom: 20px;">← Вернуться в магазин</a>
+<div class="header">
+  <div class="logo">CAPITAL<span>CARTEL</span></div>
+  <button id="cartBtnHeader" onclick="toggleCart()">🛒 Корзина (<span id="cartCountHeader">0</span>)</button>
+</div>
 
-  <div id="loginScreen">
-    <h2>Вход для админа</h2>
-    <input type="password" id="passwordInput" placeholder="Введите пароль">
-    <button onclick="login()">Войти</button>
+<input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderProducts()">
+<div class="filters" id="filtersContainer">
+  <button class="filter-btn active" onclick="setFilter('all')">Все</button>
+  <button class="filter-btn" onclick="setFilter('Жижи')">Жижи</button>
+  <button class="filter-btn" onclick="setFilter('Картриджи')">Картриджи</button>
+  <button class="filter-btn" onclick="setFilter('Одноразки')">Одноразки</button>
+  <button class="filter-btn" onclick="setFilter('Поды')">Поды</button>
+  <button class="filter-btn fav-tab" onclick="setFilter('favs')">❤️ Избранное</button>
+</div>
+
+<div class="grid" id="products"></div>
+
+<div id="cartPanel">
+  <div class="cart-header">
+    <button class="back-btn" onclick="toggleCart()">←</button>
+    <h2>Корзина</h2>
   </div>
-
-  <div id="adminPanel" class="hidden">
-    <h2 id="formTitle">Добавить новый товар</h2>
-    
-    <input type="hidden" id="pId">
-    
-    <input type="text" id="pName" placeholder="Название товара">
-    <input type="number" id="pPrice" placeholder="Цена (в рублях)">
-    
-    <!-- Блок загрузки фото -->
-    <label style="font-size:12px; color:#888; margin-bottom:5px; display:block;">Фото товара:</label>
-    <input type="file" id="pImageFile" accept="image/*" onchange="uploadImage()">
-    <input type="hidden" id="pImg" placeholder="Ссылка на картинку (URL)">
-    <div id="uploadStatus" style="font-size:12px; margin-bottom:10px; color:#ff5e00;"></div>
-    
-    <!-- Кнопка удаления фото -->
-    <button onclick="removePhoto()" id="removePhotoBtn" class="btn-remove-photo">🗑 Удалить фото у товара</button>
-
-    <input type="number" id="pQty" placeholder="Количество на складе">
-    <input type="text" id="pFlavors" placeholder="Вкусы через запятую (Клубника, Манго)">
-    <select id="pCategory">
-  <option value="Жижи">Жижи</option>
-  <option value="Картриджи">Картриджи</option>
-  <option value="Одноразки">Одноразки</option>
-  <option value="Поды">Поды</option>
-</select>
-    
-    <button onclick="saveProduct()" id="saveBtn">Добавить товар в базу</button>
-    <button onclick="resetForm()" id="cancelBtn" class="btn-cancel hidden" style="margin-top:10px;">Отменить редактирование</button>
-
-    <h2 style="margin-top: 30px;">Текущие товары</h2>
-    <div id="loader">Загрузка...</div>
-    <div id="adminProductsList"></div>
-  </div>
+  
+  <div id="cartItems"></div>
+  
+  <p style="margin:20px 0; font-size:20px; color:#fff; border-top: 1px solid #333; padding-top: 15px;">
+    Итого: <b style="color:#ff5e00; font-size: 24px; float: right;" id="cartTotal">0</b> ₽
+  </p>
+  
+  <button id="checkoutBtn" onclick="checkout()">Оформить заказ</button>
 </div>
 
 <script>
@@ -89,155 +134,151 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ADMIN_PASSWORD = "CapitalDNCartel";
+const TG_USERNAME = "capitalcartelmngr";
 
-function login() {
-  const pass = document.getElementById('passwordInput').value;
-  if (pass === ADMIN_PASSWORD) {
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('adminPanel').classList.remove('hidden');
-    loadAdminProducts();
-  } else {
-    alert('Неверный пароль!');
-  }
-}
+let products = [];
+let cart = [];
+let currentFilter = 'all';
+let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 
-// Загрузка фото в Supabase Storage
-async function uploadImage() {
-  const fileInput = document.getElementById('pImageFile');
-  const file = fileInput.files[0];
-  if (!file) return;
-
-  const status = document.getElementById('uploadStatus');
-  status.innerText = "Загрузка фото...";
-  
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${Date.now()}.${fileExt}`;
-
-  const { data, error } = await supabaseClient.storage
-    .from('images')
-    .upload(fileName, file);
-
+async function loadProducts() {
+  const { data, error } = await supabaseClient.from('products').select('*').order('sort_order', { ascending: true });
   if (error) {
-    status.innerText = "Ошибка: " + error.message;
-    status.style.color = "#ff3333";
+    console.error('Ошибка загрузки:', error);
+    document.getElementById('products').innerHTML = '<p class="empty-msg">Ошибка загрузки товаров</p>';
   } else {
-    const { data: urlData } = supabaseClient.storage
-      .from('images')
-      .getPublicUrl(fileName);
-      
-    document.getElementById('pImg').value = urlData.publicUrl;
-    status.innerText = "Фото загружено успешно!";
-    status.style.color = "#55ff88";
+    products = data || [];
+    renderProducts();
   }
 }
 
-// Удаление фото (очистка поля)
-function removePhoto() {
-  document.getElementById('pImg').value = '';
-  document.getElementById('pImageFile').value = '';
-  const status = document.getElementById('uploadStatus');
-  status.innerText = "Фото удалено (не забудь нажать 'Сохранить изменения')";
-  status.style.color = "#ff3333";
+function setFilter(cat) {
+  currentFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  renderProducts();
 }
 
-async function loadAdminProducts() {
-  const { data, error } = await supabaseClient.from('products').select('*').order('id', { ascending: false });
-  
-  if (error) {
-    document.getElementById('loader').innerText = "Ошибка загрузки";
-    return;
+function toggleFav(id, event) {
+  event.stopPropagation();
+  if (favorites.includes(id)) {
+    favorites = favorites.filter(f => f !== id);
+  } else {
+    favorites.push(id);
   }
+  localStorage.setItem('vape_favs', JSON.stringify(favorites));
+  renderProducts();
+}
+
+function renderProducts() {
+  const searchQuery = document.getElementById('searchInput').value.toLowerCase();
   
-  document.getElementById('loader').classList.add('hidden');
-  
-  if (data.length === 0) {
-    document.getElementById('adminProductsList').innerHTML = '<p style="color:#888">Товаров пока нет.</p>';
+  let filtered = products.filter(p => {
+    const matchCategory = currentFilter === 'all' || (currentFilter === 'favs' && favorites.includes(p.id)) || p.category === currentFilter;
+    const matchSearch = p.name.toLowerCase().includes(searchQuery);
+    return matchCategory && matchSearch;
+  });
+
+  if (filtered.length === 0) {
+    document.getElementById('products').innerHTML = '<p class="empty-msg">Ничего не найдено</p>';
     return;
   }
 
-  document.getElementById('adminProductsList').innerHTML = data.map(p => `
-    <div class="product-item">
-      <div style="display:flex; align-items:center;">
-        ${p.img ? `<img src="${p.img}" class="product-img">` : ''}
-        <div class="product-info">
-          <h3>${p.name} - ${p.price} ₽</h3>
-          <p>Остаток: ${p.qty} шт | Категория: ${p.category}</p>
-        </div>
+  document.getElementById('products').innerHTML = filtered.map((p, index) => {
+    const available = p.qty > 0;
+    const isFav = favorites.includes(p.id);
+    
+    const flavorsHtml = (p.flavors && p.flavors.length > 0) 
+        ? `<select id="flavor-${p.id}">${p.flavors.map(f => `<option value="${f}">${f}</option>`).join('')}</select>` 
+        : '';
+
+    return `
+    <div class="card">
+      <img src="${p.img || 'https://via.placeholder.com/300?text=No+Photo'}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/300?text=No+Photo'">
+      <h3>${p.name}</h3>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div class="price" style="margin-bottom: 0;">${p.price} ₽</div>
+        <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav(${p.id}, event)">${isFav ? '❤️' : '🤍'}</button>
       </div>
-      <div class="actions">
-        <button class="btn-edit" onclick='editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})'>Изменить</button>
-        <button class="btn-delete" onclick="deleteProduct(${p.id})">Удалить</button>
-      </div>
-    </div>
-  `).join('');
+      ${flavorsHtml}
+      ${available 
+        ? `<div class="stock-yes">В наличии: ${p.qty} шт</div>
+           <button class="add-btn" onclick="addToCart(${p.id})">В корзину</button>`
+        : `<div class="stock-no">Нет в наличии</div>
+           <button class="add-btn" disabled>Нет в наличии</button>`}
+    </div>`;
+  }).join('');
 }
 
-async function saveProduct() {
-  const id = document.getElementById('pId').value;
-  const name = document.getElementById('pName').value;
-  const price = document.getElementById('pPrice').value;
-  const img = document.getElementById('pImg').value;
-  const qty = document.getElementById('pQty').value;
-  const flavorsRaw = document.getElementById('pFlavors').value;
-  const category = document.getElementById('pCategory').value;
-
-  if (!name || !price) return alert('Заполни хотя бы название и цену!');
-
-  let flavors = flavorsRaw.split(',').map(s => s.trim()).filter(s => s !== '');
-  if (flavors.length === 0) flavors = null;
-
-  const productData = { name, price: parseInt(price), img, qty: parseInt(qty) || 0, flavors, category };
-
-  if (id) {
-    const { error } = await supabaseClient.from('products').update(productData).eq('id', id);
-    if (error) alert('Ошибка обновления: ' + error.message);
-    else { alert('Товар обновлён!'); resetForm(); loadAdminProducts(); }
+function addToCart(id) {
+  const p = products.find(x => x.id === id);
+  if (!p || p.qty <= 0) return;
+  const flavorEl = document.getElementById(`flavor-${id}`);
+  const flavor = flavorEl ? flavorEl.value : '';
+  const key = flavor ? `${id}-${flavor}` : `${id}`;
+  const existing = cart.find(i => i.key === key);
+  if (existing) {
+    if (existing.qty >= p.qty) return alert('Больше нет в наличии');
+    existing.qty++;
   } else {
-    const { error } = await supabaseClient.from('products').insert([productData]);
-    if (error) alert('Ошибка добавления: ' + error.message);
-    else { alert('Товар добавлен!'); resetForm(); loadAdminProducts(); }
+    cart.push({ key, id, flavor, qty: 1 });
+  }
+  updateCart();
+}
+
+function changeQty(key, delta) {
+  const item = cart.find(i => i.key === key);
+  if (!item) return;
+  const p = products.find(x => x.id === item.id);
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter(i => i.key !== key);
+  if (item.qty > p.qty) item.qty = p.qty;
+  updateCart();
+}
+
+function updateCart() {
+  const count = cart.reduce((s, i) => s + i.qty, 0);
+  document.getElementById('cartCountHeader').innerText = count;
+  let total = 0;
+  document.getElementById('cartItems').innerHTML = cart.map(i => {
+    const p = products.find(x => x.id === i.id);
+    total += p.price * i.qty;
+    return `<div class="cart-item">
+      <div style="color:#fff; margin-bottom:4px; font-weight:600;">${p.name}${i.flavor ? ` (${i.flavor})` : ''}</div>
+      <div class="qty-controls">
+        <button onclick="changeQty('${i.key}', -1)">−</button>
+        <span>${i.qty} шт</span>
+        <button onclick="changeQty('${i.key}', 1)">+</button>
+        <span style="margin-left:auto; color:#ff5e00; font-weight:800; font-size:16px;">${p.price * i.qty} ₽</span>
+      </div>
+    </div>`;
+  }).join('') || '<p style="color:#666; text-align:center; margin-top:20px;">Корзина пуста</p>';
+  document.getElementById('cartTotal').innerText = total;
+}
+
+function toggleCart() {
+  document.getElementById('cartPanel').classList.toggle('open');
+}
+
+function checkout() {
+  if (cart.length === 0) return alert('Корзина пуста');
+  const lines = cart.map(i => {
+    const p = products.find(x => x.id === i.id);
+    return `${p.name}${i.flavor ? ` (${i.flavor})` : ''} × ${i.qty} = ${p.price * i.qty} ₽`;
+  });
+  const total = cart.reduce((s, i) => s + products.find(x => x.id === i.id).price * i.qty, 0);
+  
+  const text = `Заказ: ${lines.join(', ')}. Итого: ${total} ₽`;
+  const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
+  
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.openTelegramLink(tgLink);
+  } else {
+    window.open(tgLink, '_blank');
   }
 }
 
-function editProduct(p) {
-  document.getElementById('formTitle').innerText = 'Редактировать товар';
-  document.getElementById('saveBtn').innerText = 'Сохранить изменения';
-  document.getElementById('cancelBtn').classList.remove('hidden');
-  document.getElementById('uploadStatus').innerText = '';
-
-  document.getElementById('pId').value = p.id;
-  document.getElementById('pName').value = p.name;
-  document.getElementById('pPrice').value = p.price;
-  document.getElementById('pImg').value = p.img || '';
-  document.getElementById('pQty').value = p.qty;
-  document.getElementById('pFlavors').value = p.flavors ? p.flavors.join(', ') : '';
-  document.getElementById('pCategory').value = p.category || 'Жижи';
-  
-  window.scrollTo(0, 0);
-}
-
-function resetForm() {
-  document.getElementById('formTitle').innerText = 'Добавить новый товар';
-  document.getElementById('saveBtn').innerText = 'Добавить товар в базу';
-  document.getElementById('cancelBtn').classList.add('hidden');
-  document.getElementById('uploadStatus').innerText = '';
-  document.getElementById('pImageFile').value = '';
-  
-  document.getElementById('pId').value = '';
-  document.getElementById('pName').value = '';
-  document.getElementById('pPrice').value = '';
-  document.getElementById('pImg').value = '';
-  document.getElementById('pQty').value = '';
-  document.getElementById('pFlavors').value = '';
-}
-
-async function deleteProduct(id) {
-  if (!confirm('Точно удалить этот товар?')) return;
-  const { error } = await supabaseClient.from('products').delete().eq('id', id);
-  if (error) alert('Ошибка при удалении: ' + error.message);
-  else loadAdminProducts();
-}
+loadProducts();
 </script>
 </body>
 </html>
