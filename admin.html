@@ -150,7 +150,7 @@ async function uploadImage() {
     status.innerText = "Ошибка: " + error.message;
     status.style.color = "#ff3333";
   } else {
-    const { data: urlData } = supabaseClient.storage
+    const { data: urlData } = await supabaseClient.storage
       .from('images')
       .getPublicUrl(fileName);
       
@@ -169,12 +169,13 @@ function removePhoto() {
 }
 
 async function loadAdminProducts() {
-  // Сначала сортируем по is_free (свободные в конце), потом по sort_order
+  // Сортируем: сначала активные (is_free=false), потом свободные; внутри — по sort_order, потом по id
   const { data, error } = await supabaseClient
     .from('products')
     .select('*')
     .order('is_free', { ascending: true })
-    .order('sort_order', { ascending: true });
+    .order('sort_order', { ascending: true })
+    .order('id', { ascending: true });
   
   if (error) {
     document.getElementById('loader').innerText = "Ошибка загрузки";
@@ -220,24 +221,22 @@ async function changePosition(id) {
   const me = all.find(x => x.id === id);
   if (!me) return alert('Товар не найден');
 
-  // Если -1 — помечаем как свободный, сортировка не меняется, товар остаётся на месте
+  const oldPos = me.sort_order ?? 0;
+
   if (newPos === -1) {
-    await supabaseClient.from('products').update({ is_free: true }).eq('id', id);
+    // Помечаем свободным, но sort_order НЕ меняем — товар остаётся на месте
+    await supabaseClient.from('products').update({ is_free: true, sort_order: oldPos }).eq('id', id);
     loadAdminProducts();
     return;
   }
 
-  const oldPos = me.sort_order ?? 0;
-
-  // Ищем товар, который уже сидит на этой позиции (и не свободный)
+  // Ищем товар на этой позиции (только среди не-свободных)
   const occupant = all.find(x => x.id !== id && !x.is_free && (x.sort_order ?? 0) === newPos);
 
   if (occupant) {
-    // Меняемся местами
     await supabaseClient.from('products').update({ sort_order: newPos, is_free: false }).eq('id', id);
     await supabaseClient.from('products').update({ sort_order: oldPos, is_free: false }).eq('id', occupant.id);
   } else {
-    // Просто ставим на свободную позицию
     await supabaseClient.from('products').update({ sort_order: newPos, is_free: false }).eq('id', id);
   }
 
