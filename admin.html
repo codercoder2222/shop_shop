@@ -27,10 +27,7 @@
     background: #141414; border: 1px solid #222; border-radius: 16px; padding: 10px; 
     display: flex; flex-direction: column; transition: 0.2s; position: relative;
   }
-  .card.free {
-    border-color: #6c5ce7;
-    opacity: 0.75;
-  }
+  .card.free { border-color: #6c5ce7; opacity: 0.75; }
   .card img { width: 100%; border-radius: 10px; height: 100px; object-fit: cover; background: #222; margin-bottom: 8px; }
   .card h3 { font-size: 13px; margin-bottom: 4px; color: #fff; font-weight: 600; }
   .card .price { color: #ff5e00; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
@@ -43,10 +40,7 @@
     background: #0a0a0a; border: 1px solid #333; border-radius: 6px;
     color: #ff5e00; font-weight: 800; font-size: 14px;
   }
-  .btn-pos {
-    width: auto; flex: 1; padding: 6px 8px; font-size: 11px; margin: 0;
-    border-radius: 8px; background: #6c5ce7;
-  }
+  .btn-pos { width: auto; flex: 1; padding: 6px 8px; font-size: 11px; margin: 0; border-radius: 8px; background: #6c5ce7; }
   
   .card-actions { display: flex; gap: 6px; margin-top: auto; }
   .card-actions button { width: auto; flex: 1; padding: 8px 0; font-size: 11px; margin: 0; border-radius: 8px; }
@@ -81,6 +75,7 @@
     <input type="hidden" id="pId">
     <input type="text" id="pName" placeholder="Название товара">
     <input type="number" id="pPrice" placeholder="Цена (в рублях)">
+    <input type="number" id="pOldPrice" placeholder="Старая цена для скидки (необязательно)">
     
     <label style="font-size:12px; color:#888; margin-bottom:5px; display:block;">Фото товара:</label>
     <input type="file" id="pImageFile" accept="image/*" onchange="uploadImage()">
@@ -115,7 +110,6 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ⚠️ ТВОЙ ПАРОЛЬ
 const ADMIN_PASSWORD = "CapitalDNCartel";
 
 let currentEditId = null;
@@ -169,7 +163,6 @@ function removePhoto() {
 }
 
 async function loadAdminProducts() {
-  // Сортируем ТОЛЬКО по sort_order и id — is_free не участвует, чтобы -1 не убегали
   const { data, error } = await supabaseClient
     .from('products')
     .select('*')
@@ -192,7 +185,7 @@ async function loadAdminProducts() {
     <div class="card ${p.is_free ? 'free' : ''}" data-id="${p.id}">
       <img src="${p.img || 'https://via.placeholder.com/150?text=No+Photo'}" alt="${p.name}">
       <h3>${p.name}</h3>
-      <div class="price">${p.price} ₽</div>
+      <div class="price">${p.price} ₽ ${p.old_price ? `<span style="text-decoration:line-through; color:#888; font-size:12px;">${p.old_price} ₽</span>` : ''}</div>
       <div class="stock">${p.qty} шт | ${p.category}</div>
       
       <div class="pos-row">
@@ -223,13 +216,11 @@ async function changePosition(id) {
   const oldPos = me.sort_order ?? 0;
 
   if (newPos === -1) {
-    // Просто помечаем как свободный, sort_order НЕ меняем — товар остаётся на месте
     await supabaseClient.from('products').update({ is_free: true }).eq('id', id);
     loadAdminProducts();
     return;
   }
 
-  // Ищем товар на этой позиции (только среди не-свободных)
   const occupant = all.find(x => x.id !== id && !x.is_free && (x.sort_order ?? 0) === newPos);
 
   if (occupant) {
@@ -246,6 +237,7 @@ async function saveProduct() {
   const id = document.getElementById('pId').value;
   const name = document.getElementById('pName').value;
   const price = document.getElementById('pPrice').value;
+  const oldPriceRaw = document.getElementById('pOldPrice').value;
   const img = document.getElementById('pImg').value;
   const qty = document.getElementById('pQty').value;
   const flavorsRaw = document.getElementById('pFlavors').value;
@@ -256,7 +248,9 @@ async function saveProduct() {
   let flavors = flavorsRaw.split(',').map(s => s.trim()).filter(s => s !== '');
   if (flavors.length === 0) flavors = null;
 
-  const productData = { name, price: parseInt(price), img, qty: parseInt(qty) || 0, flavors, category, is_free: false };
+  const oldPrice = oldPriceRaw ? parseInt(oldPriceRaw) : null;
+
+  const productData = { name, price: parseInt(price), old_price: oldPrice, img, qty: parseInt(qty) || 0, flavors, category, is_free: false };
 
   if (id) {
     const { error } = await supabaseClient.from('products').update(productData).eq('id', id);
@@ -284,6 +278,7 @@ function editProduct(p) {
   document.getElementById('pId').value = p.id;
   document.getElementById('pName').value = p.name;
   document.getElementById('pPrice').value = p.price;
+  document.getElementById('pOldPrice').value = p.old_price || '';
   document.getElementById('pImg').value = p.img || '';
   document.getElementById('pQty').value = p.qty;
   document.getElementById('pFlavors').value = p.flavors ? p.flavors.join(', ') : '';
@@ -304,6 +299,7 @@ function resetForm() {
   document.getElementById('pId').value = '';
   document.getElementById('pName').value = '';
   document.getElementById('pPrice').value = '';
+  document.getElementById('pOldPrice').value = '';
   document.getElementById('pImg').value = '';
   document.getElementById('pQty').value = '';
   document.getElementById('pFlavors').value = '';
