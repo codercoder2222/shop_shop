@@ -58,7 +58,9 @@
   
   .card img { width: 100%; border-radius: 12px; height: 140px; object-fit: cover; background: #1a1a1a; margin-bottom: 12px; }
   .card h3 { font-size: 15px; margin-bottom: 6px; color: #fff; font-weight: 800; }
-  .price { color: #ff5e00; font-weight: 800; font-size: 20px; margin-bottom: 8px; }
+  .price-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .price { color: #ff5e00; font-weight: 800; font-size: 20px; }
+  .old-price { color: #888; font-size: 14px; text-decoration: line-through; font-weight: 600; }
   
   .stock-no { color: #ff3333; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
   .stock-yes { color: #55ff88; font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
@@ -197,7 +199,10 @@ function renderProducts() {
       <img src="${p.img || 'https://via.placeholder.com/300?text=No+Photo'}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/300?text=No+Photo'">
       <h3>${p.name}</h3>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <div class="price" style="margin-bottom: 0;">${p.price} ₽</div>
+        <div class="price-wrap" style="margin-bottom: 0;">
+          <div class="price">${p.price} ₽</div>
+          ${p.old_price ? `<div class="old-price">${p.old_price} ₽</div>` : ''}
+        </div>
         <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav(${p.id}, event)">${isFav ? '❤️' : '🤍'}</button>
       </div>
       ${flavorsHtml}
