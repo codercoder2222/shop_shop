@@ -124,9 +124,7 @@
   
   <div id="cartItems"></div>
   
-  <p style="margin:20px 0; font-size:20px; color:#fff; border-top: 1px solid #333; padding-top: 15px;">
-    Итого: <b style="color:#ff5e00; font-size: 24px; float: right;" id="cartTotal">0</b> ₽
-  </p>
+  <div id="cartTotals" style="margin:20px 0; border-top: 1px solid #333; padding-top: 15px;"></div>
   
   <button id="checkoutBtn" onclick="checkout()">Оформить заказ</button>
 </div>
@@ -241,13 +239,22 @@ function changeQty(key, delta) {
   updateCart();
 }
 
+function calcTotals() {
+  const subtotal = cart.reduce((s, i) => {
+    const p = products.find(x => x.id === i.id);
+    return s + p.price * i.qty;
+  }, 0);
+  const discount = subtotal >= 1000 ? Math.round(subtotal * 0.15) : 0;
+  const total = subtotal - discount;
+  return { subtotal, discount, total };
+}
+
 function updateCart() {
   const count = cart.reduce((s, i) => s + i.qty, 0);
   document.getElementById('cartCountHeader').innerText = count;
-  let total = 0;
+
   document.getElementById('cartItems').innerHTML = cart.map(i => {
     const p = products.find(x => x.id === i.id);
-    total += p.price * i.qty;
     return `<div class="cart-item">
       <div style="color:#fff; margin-bottom:4px; font-weight:600;">${p.name}${i.flavor ? ` (${i.flavor})` : ''}</div>
       <div class="qty-controls">
@@ -258,7 +265,22 @@ function updateCart() {
       </div>
     </div>`;
   }).join('') || '<p style="color:#666; text-align:center; margin-top:20px;">Корзина пуста</p>';
-  document.getElementById('cartTotal').innerText = total;
+
+  const { subtotal, discount, total } = calcTotals();
+  const totalsEl = document.getElementById('cartTotals');
+
+  if (cart.length === 0) {
+    totalsEl.innerHTML = `<div style="font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00; font-size:22px; float:right;">0</b> ₽</div>`;
+    return;
+  }
+
+  let html = '';
+  if (discount > 0) {
+    html += `<div style="font-size:15px; color:#888; margin-bottom:6px;">Сумма: ${subtotal} ₽</div>`;
+    html += `<div style="font-size:15px; color:#55ff88; margin-bottom:6px;">Скидка 15%: −${discount} ₽</div>`;
+  }
+  html += `<div style="font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00; font-size:24px; float:right;">${total}</b> ₽</div>`;
+  totalsEl.innerHTML = html;
 }
 
 function toggleCart() {
@@ -271,9 +293,15 @@ function checkout() {
     const p = products.find(x => x.id === i.id);
     return `${p.name}${i.flavor ? ` (${i.flavor})` : ''} × ${i.qty} = ${p.price * i.qty} ₽`;
   });
-  const total = cart.reduce((s, i) => s + products.find(x => x.id === i.id).price * i.qty, 0);
   
-  const text = `Заказ: ${lines.join(', ')}. Итого: ${total} ₽`;
+  const { subtotal, discount, total } = calcTotals();
+  
+  let text = `Заказ: ${lines.join(', ')}.`;
+  if (discount > 0) {
+    text += ` Сумма: ${subtotal} ₽. Скидка 15%: −${discount} ₽.`;
+  }
+  text += ` Итого: ${total} ₽`;
+  
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
   
   if (window.Telegram && window.Telegram.WebApp) {
