@@ -51,6 +51,7 @@
   .filter-btn { background: rgba(20, 20, 20, 0.8); border: 1px solid #333; color: #888; padding: 10px 18px; border-radius: 30px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: 0.3s; }
   .filter-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; box-shadow: 0 0 10px rgba(255, 94, 0, 0.3); }
   .filter-btn.fav-tab.active { background: #ff2d55; border-color: #ff2d55; }
+  .filter-btn.sale-tab.active { background: #ff5e00; border-color: #ff5e00; }
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
   .card { background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; transition: all 0.3s ease; position: relative; overflow: hidden; }
@@ -111,6 +112,7 @@
   <button class="filter-btn" onclick="setFilter('Расходники')">Расходники</button>
   <button class="filter-btn" onclick="setFilter('Одноразки')">Одноразки</button>
   <button class="filter-btn" onclick="setFilter('Поды')">Поды</button>
+  <button class="filter-btn sale-tab" onclick="setFilter('sale')">🔥 Акции</button>
   <button class="filter-btn fav-tab" onclick="setFilter('favs')">❤️ Избранное</button>
 </div>
 
@@ -174,7 +176,7 @@ function renderProducts() {
   const searchQuery = document.getElementById('searchInput').value.toLowerCase();
   
   let filtered = products.filter(p => {
-    const matchCategory = currentFilter === 'all' || (currentFilter === 'favs' && favorites.includes(p.id)) || p.category === currentFilter;
+    const matchCategory = currentFilter === 'all' || (currentFilter === 'favs' && favorites.includes(p.id)) || (currentFilter === 'sale' && p.old_price) || p.category === currentFilter;
     const matchSearch = p.name.toLowerCase().includes(searchQuery);
     return matchCategory && matchSearch;
   });
