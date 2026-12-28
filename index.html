@@ -92,6 +92,29 @@
 
   .copy-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(85, 255, 136, 0.15); border: 1px solid #55ff88; color: #55ff88; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: 0.2s; }
   .copy-btn:hover { background: #55ff88; color: #000; }
+
+  /* Уведомление о промокоде в корзине */
+  .promo-notice {
+    background: rgba(85, 255, 136, 0.1);
+    border: 1px solid #55ff88;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 10px 0;
+    font-size: 12px;
+    color: #55ff88;
+  }
+  .promo-notice button {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #55ff88;
+    border: none;
+    color: #000;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 6px;
+    font-size: 12px;
+  }
 </style>
 </head>
 <body>
@@ -163,7 +186,7 @@ let products = [];
 let cart = [];
 let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
-let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
+let activePromo = null; // текущий активный промокод (объект {code, discount, expires})
 let isAdmin = localStorage.getItem('is_admin') === 'true';
 
 // === РУЛЕТКА ===
@@ -258,14 +281,17 @@ function spinWheel() {
       resEl.innerHTML = `<span style="color:#ff3333;">😢 К сожалению, ничего не выпало</span>`;
     } else if (['5','10','15','20'].includes(chosen.value)) {
       const code = `SAVE${chosen.value}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
+      const expiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 часа
       resEl.innerHTML = `
         <span style="color:#55ff88;">🎉 Вы выиграли скидку ${chosen.value}%!</span><br>
         <span style="color:#fff; font-size:15px;">Ваш промокод: <b>${code}</b></span><br>
+        <span style="color:#ffcc00; font-size:12px;">⏳ Сгорает через 24 часа</span><br>
         <button class="copy-btn" onclick="copyPromo('${code}', this)">📋 Копировать</button>
       `;
-      const promos = JSON.parse(localStorage.getItem('promos')) || [];
-      promos.push({ code, discount: parseInt(chosen.value), used: false });
-      localStorage.setItem('promos', JSON.stringify(promos));
+      // Автоматически сохраняем как активный промокод (на следующий заказ)
+      activePromo = { code, discount: parseInt(chosen.value), expiresAt };
+      localStorage.setItem('active_promo', JSON.stringify(activePromo));
+      updateCart();
     } else {
       resEl.innerHTML = `<span style="color:#2AABEE;">🎁 Вы выиграли: <b>${chosen.short}</b><br>Напишите менеджеру, чтобы забрать приз!</span>`;
     }
@@ -315,9 +341,15 @@ function applyPromo() {
   if (code === 'EXIT' || code === 'ВЫХОД') {
     isAdmin = false;
     localStorage.removeItem('is_admin');
-    localStorage.removeItem('last_spin'); // сбрасываем лимит, чтобы можно было крутить снова
     status.innerText = 'Админ-режим выключен. Теперь лимит — 1 прокрут в день.';
     status.style.color = '#888';
+    document.getElementById('rouletteScreen').style.display = 'none';
+    document.getElementById('promoScreen').style.display = 'none';
+    document.getElementById('products').style.display = 'grid';
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector('.filter-btn').classList.add('active');
+    currentFilter = 'all';
+    renderProducts();
     return;
   }
 
@@ -330,23 +362,8 @@ function applyPromo() {
     return;
   }
 
-  const promos = JSON.parse(localStorage.getItem('promos')) || [];
-  const found = promos.find(p => p.code === code && !p.used);
-  
-  if (!found) {
-    status.innerText = 'Промокод не найден или уже использован.';
-    status.style.color = '#ff3333';
-    return;
-  }
-  
-  activePromo = { code: found.code, discount: found.discount };
-  localStorage.setItem('active_promo', JSON.stringify(activePromo));
-  found.used = true;
-  localStorage.setItem('promos', JSON.stringify(promos));
-  
-  status.innerText = `Промокод применён! Скидка ${found.discount}% будет учтена при заказе.`;
-  status.style.color = '#55ff88';
-  updateCart();
+  status.innerText = 'Промокоды теперь применяются автоматически при оформлении заказа.';
+  status.style.color = '#ffcc00';
 }
 
 // === ОБЩАЯ ЛОГИКА ===
@@ -460,6 +477,12 @@ function calcTotals() {
     return s + p.price * i.qty;
   }, 0);
   
+  // Проверяем, не истёк ли промокод
+  if (activePromo && activePromo.expiresAt < Date.now()) {
+    activePromo = null;
+    localStorage.removeItem('active_promo');
+  }
+  
   let discount = 0;
   if (activePromo) {
     discount = Math.round(subtotal * (activePromo.discount / 100));
@@ -490,18 +513,43 @@ function updateCart() {
   const { subtotal, discount, total } = calcTotals();
   const totalsEl = document.getElementById('cartTotals');
 
+  let promoHtml = '';
+  if (activePromo) {
+    const hoursLeft = Math.max(0, Math.ceil((activePromo.expiresAt - Date.now()) / (1000 * 60 * 60)));
+    promoHtml += `<div class="promo-notice">
+      🎟 У вас есть промокод на скидку <b>${activePromo.discount}%</b>.<br>
+      <span style="color:#ffcc00;">Сгорает через ${hoursLeft} ч.</span>
+      <div style="margin-top:6px;">
+        <button onclick="usePromo()">Использовать</button>
+        <button onclick="skipPromo()" style="background:#333;color:#fff;">Не использовать</button>
+      </div>
+    </div>`;
+  }
+
   if (cart.length === 0) {
-    totalsEl.innerHTML = `<div style="font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00; font-size:22px; float:right;">0</b> ₽</div>`;
+    totalsEl.innerHTML = promoHtml + `<div style="font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00; font-size:22px; float:right;">0</b> ₽</div>`;
     return;
   }
 
-  let html = '';
+  let html = promoHtml;
   if (discount > 0) {
     html += `<div style="font-size:15px; color:#888; margin-bottom:6px;">Сумма: ${subtotal} ₽</div>`;
     html += `<div style="font-size:15px; color:#55ff88; margin-bottom:6px;">Скидка ${activePromo ? activePromo.discount + '%' : '15%'}: −${discount} ₽</div>`;
   }
   html += `<div style="font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00; font-size:24px; float:right;">${total}</b> ₽</div>`;
   totalsEl.innerHTML = html;
+}
+
+function usePromo() {
+  // Оставляем промокод активным — он применится при заказе
+  alert('Промокод будет применён к этому заказу.');
+}
+
+function skipPromo() {
+  // Отказываемся от промокода — сбрасываем его
+  activePromo = null;
+  localStorage.removeItem('active_promo');
+  updateCart();
 }
 
 function toggleCart() {
@@ -526,6 +574,12 @@ function checkout() {
   
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
   
+  // Если был использован промокод — сгорает
+  if (activePromo) {
+    activePromo = null;
+    localStorage.removeItem('active_promo');
+  }
+  
   if (window.Telegram && window.Telegram.WebApp) {
     window.Telegram.WebApp.openTelegramLink(tgLink);
   } else {
@@ -533,7 +587,12 @@ function checkout() {
   }
 }
 
-if (activePromo) updateCart();
+// При старте — если промокод просрочен, удаляем
+if (activePromo && activePromo.expiresAt < Date.now()) {
+  activePromo = null;
+  localStorage.removeItem('active_promo');
+}
+updateCart();
 loadProducts();
 </script>
 </body>
