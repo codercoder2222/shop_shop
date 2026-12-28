@@ -167,7 +167,6 @@ let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 let isAdmin = localStorage.getItem('is_admin') === 'true';
 
 // === РУЛЕТКА ===
-// Товарные призы = 0% (никогда не выпадают, только для вида на колесе)
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 45 },
@@ -194,8 +193,6 @@ function initWheel() {
   });
   wheel.style.background = `conic-gradient(${colors.join(', ')})`;
   
-  // Текст: блок поворачиваем на угол сектора так, чтобы он смотрел от центра,
-  // а текст внутри оставляем горизонтальным (поворачиваем обратно на тот же угол)
   let textHtml = '';
   const step = 360 / SECTORS.length;
   SECTORS.forEach((s, i) => {
@@ -229,7 +226,6 @@ function spinWheel() {
   document.getElementById('spinBtn').disabled = true;
   document.getElementById('rouletteResult').innerText = '';
   
-  // Выбираем приз строго по шансам
   const totalChance = SECTORS.reduce((s, x) => s + x.chance, 0);
   let r = Math.random() * totalChance;
   let chosenIndex = 0;
@@ -239,11 +235,9 @@ function spinWheel() {
   }
   const chosen = SECTORS[chosenIndex];
   
-  // Считаем угол для нужного сектора
   const step = 360 / SECTORS.length;
   const targetMid = chosenIndex * step + step / 2;
   
-  // Стрелка на 0° (сверху). Чтобы нужный сектор оказался на 0°, нужно повернуть колесо на -targetMid (плюс целые обороты).
   const spins = 5 + Math.floor(Math.random() * 3);
   const base = ((360 - targetMid) % 360 + 360) % 360;
   const currentMod = ((currentRotation % 360) + 360) % 360;
@@ -317,6 +311,17 @@ function applyPromo() {
   const code = document.getElementById('promoInput').value.trim().toUpperCase();
   const status = document.getElementById('promoStatus');
 
+  // Выход из админ-режима
+  if (code === 'EXIT' || code === 'ВЫХОД') {
+    isAdmin = false;
+    localStorage.removeItem('is_admin');
+    localStorage.removeItem('last_spin'); // сбрасываем лимит, чтобы можно было крутить снова
+    status.innerText = 'Админ-режим выключен. Теперь лимит — 1 прокрут в день.';
+    status.style.color = '#888';
+    return;
+  }
+
+  // Вход в админ-режим
   if (code === ADMIN_SECRET.toUpperCase()) {
     isAdmin = true;
     localStorage.setItem('is_admin', 'true');
