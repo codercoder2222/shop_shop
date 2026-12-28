@@ -12,11 +12,39 @@
   
   body { background: radial-gradient(circle at top right, #1a0b00, #050505 70%); color: #e0e0e0; padding: 20px; line-height: 1.4; min-height: 100vh; }
   
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid rgba(255, 94, 0, 0.2); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); gap: 10px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 15px; background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid rgba(255, 94, 0, 0.2); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); gap: 10px; }
   .logo { font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.3); white-space: nowrap; }
   .logo span { color: #ff5e00; text-shadow: 0 0 15px #ff5e00; }
   
   #cartBtnHeader { width: auto; padding: 10px 15px; font-size: 13px; margin: 0; border-radius: 30px; background: linear-gradient(90deg, #ff5e00, #ff8c00); color: #fff; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 0 15px rgba(255, 94, 0, 0.5); transition: 0.3s; white-space: nowrap; }
+
+  /* Верхние кнопки под шапкой */
+  .top-actions {
+    display: flex; gap: 10px; margin-bottom: 15px;
+  }
+  .top-action-btn {
+    flex: 1; padding: 12px 10px; font-size: 14px; font-weight: 800;
+    border-radius: 15px; cursor: pointer; transition: 0.3s;
+    text-align: center; white-space: nowrap;
+  }
+  .top-action-btn.roulette {
+    background: rgba(255, 204, 0, 0.15);
+    border: 1px solid #ffcc00;
+    color: #ffcc00;
+    box-shadow: 0 0 12px rgba(255, 204, 0, 0.3);
+  }
+  .top-action-btn.roulette:hover {
+    background: #ffcc00; color: #000;
+  }
+  .top-action-btn.promo {
+    background: rgba(85, 255, 136, 0.1);
+    border: 1px solid #55ff88;
+    color: #55ff88;
+    box-shadow: 0 0 12px rgba(85, 255, 136, 0.2);
+  }
+  .top-action-btn.promo:hover {
+    background: #55ff88; color: #000;
+  }
 
   .search-bar { width: 100%; padding: 15px 20px; background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 15px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; transition: 0.3s; }
   .search-bar:focus { border-color: #ff5e00; }
@@ -27,10 +55,6 @@
   .filter-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; box-shadow: 0 0 10px rgba(255, 94, 0, 0.3); }
   .filter-btn.fav-tab.active { background: #ff2d55; border-color: #ff2d55; }
   .filter-btn.sale-tab.active { background: #ff5e00; border-color: #ff5e00; }
-  .filter-btn.roulette-tab { color: #ffcc00; border-color: #ffcc00; }
-  .filter-btn.roulette-tab.active { background: #ffcc00; color: #000; border-color: #ffcc00; }
-  .filter-btn.promo-tab { color: #55ff88; border-color: #55ff88; }
-  .filter-btn.promo-tab.active { background: #55ff88; color: #000; border-color: #55ff88; }
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
   .card { background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; transition: all 0.3s ease; position: relative; overflow: hidden; }
@@ -71,7 +95,7 @@
 
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
 
-  /* === КОЛЕСО (ровные сектора, читаемый текст) === */
+  /* === КОЛЕСО === */
   .roulette-wrap { text-align: center; padding: 10px 0 30px; }
   .wheel-container { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
   
@@ -83,26 +107,6 @@
     transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
     overflow: hidden;
     background: #111;
-  }
-  
-  .wheel-sector {
-    position: absolute; top: 0; left: 50%;
-    width: 50%; height: 50%;
-    transform-origin: 0% 100%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 900; color: #fff;
-    text-align: center;
-    padding: 0 0 35px 0;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
-    border-left: 1px solid rgba(255,255,255,0.1);
-    pointer-events: none;
-  }
-  
-  .wheel-sector span {
-    display: block;
-    transform: rotate(90deg);
-    max-width: 70px;
-    line-height: 1.1;
   }
   
   .wheel-center {
@@ -141,6 +145,12 @@
   <button id="cartBtnHeader" onclick="toggleCart()">🛒 Корзина (<span id="cartCountHeader">0</span>)</button>
 </div>
 
+<!-- Верхние кнопки: Рулетка и Промокод (сразу под шапкой) -->
+<div class="top-actions">
+  <button class="top-action-btn roulette" onclick="showRoulette()">🎰 Рулетка</button>
+  <button class="top-action-btn promo" onclick="showPromo()">🎟 Промокод</button>
+</div>
+
 <input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderProducts()">
 <div class="filters" id="filtersContainer">
   <button class="filter-btn active" onclick="setFilter('all')">Все</button>
@@ -150,8 +160,6 @@
   <button class="filter-btn" onclick="setFilter('Поды')">Поды</button>
   <button class="filter-btn sale-tab" onclick="setFilter('sale')">🔥 Акции</button>
   <button class="filter-btn fav-tab" onclick="setFilter('favs')">❤️ Избранное</button>
-  <button class="filter-btn roulette-tab" onclick="showRoulette()">🎰 Рулетка</button>
-  <button class="filter-btn promo-tab" onclick="showPromo()">🎟 Промокод</button>
 </div>
 
 <div class="grid" id="products"></div>
@@ -201,28 +209,23 @@ let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 
-// === РУЛЕТКА ===
-// 12 одинаковых секторов, но шансы — отдельно
+// === РУЛЕТКА: ТОЛЬКО СКИДКИ И ТОВАРЫ, БЕЗ ПУСТО ===
 const SECTORS = [
-  { short: '10%', value: '10', color: '#ff5e00', chance: 40 },
-  { short: '5%', value: '5', color: '#ff8c00', chance: 40 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 8 },
-  { short: '10%', value: '10', color: '#ff5e00', chance: 4 },
-  { short: '5%', value: '5', color: '#ff8c00', chance: 4 },
-  { short: '15%', value: '15', color: '#ff5e00', chance: 1.5 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 1 },
-  { short: '20%', value: '20', color: '#ffcc00', chance: 0.5 },
-  { short: '10%', value: '10', color: '#ff5e00', chance: 0.3 },
-  { short: '5%', value: '5', color: '#ff8c00', chance: 0.3 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 0.2 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 0.2 }
+  { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
+  { short: '5%', value: '5', color: '#ff8c00', chance: 45 },
+  { short: '15%', value: '15', color: '#ff5e00', chance: 3 },
+  { short: 'Жижа на выбор', value: 'zhizha', color: '#2AABEE', chance: 0 },
+  { short: '20%', value: '20', color: '#ffcc00', chance: 1 },
+  { short: 'Одноразка на выбор', value: 'odnorazka', color: '#2AABEE', chance: 0 },
+  { short: '10%', value: '10', color: '#ff5e00', chance: 3 },
+  { short: 'Картридж на выбор', value: 'kartridzh', color: '#2AABEE', chance: 0 },
+  { short: '5%', value: '5', color: '#ff8c00', chance: 3 }
 ];
 
 function initWheel() {
   const wheel = document.getElementById('wheel');
   const total = SECTORS.reduce((s, x) => s + x.chance, 0);
   
-  // Фон — ровные 12 секторов по 30 градусов
   const colors = [];
   let acc = 0;
   SECTORS.forEach((s) => {
@@ -232,7 +235,6 @@ function initWheel() {
   });
   wheel.style.background = `conic-gradient(${colors.join(', ')})`;
   
-  // Текст в каждом секторе: поворачиваем на середину сектора + 90°, чтобы он читался вдоль радиуса
   let textHtml = '';
   const step = 360 / SECTORS.length;
   SECTORS.forEach((s, i) => {
@@ -342,8 +344,6 @@ function setFilter(cat) {
 }
 
 function showRoulette() {
-  document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-  event.target.classList.add('active');
   document.getElementById('products').style.display = 'none';
   document.getElementById('promoScreen').style.display = 'none';
   document.getElementById('rouletteScreen').style.display = 'block';
