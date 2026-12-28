@@ -10,32 +10,13 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
   
-  body { 
-    background: radial-gradient(circle at top right, #1a0b00, #050505 70%); 
-    color: #e0e0e0; 
-    padding: 20px; 
-    line-height: 1.4;
-    min-height: 100vh;
-  }
+  body { background: radial-gradient(circle at top right, #1a0b00, #050505 70%); color: #e0e0e0; padding: 20px; line-height: 1.4; min-height: 100vh; }
   
-  .header { 
-    display: flex; justify-content: space-between; align-items: center; 
-    margin-bottom: 15px; padding: 15px; 
-    background: rgba(20, 20, 20, 0.6);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    border: 1px solid rgba(255, 94, 0, 0.2);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-    gap: 10px;
-  }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid rgba(255, 94, 0, 0.2); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); gap: 10px; }
   .logo { font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.3); white-space: nowrap; }
   .logo span { color: #ff5e00; text-shadow: 0 0 15px #ff5e00; }
   
-  #cartBtnHeader {
-    width: auto; padding: 10px 15px; font-size: 13px; margin: 0; border-radius: 30px;
-    background: linear-gradient(90deg, #ff5e00, #ff8c00); color: #fff; font-weight: 800; border: none; cursor: pointer;
-    box-shadow: 0 0 15px rgba(255, 94, 0, 0.5); transition: 0.3s; white-space: nowrap;
-  }
+  #cartBtnHeader { width: auto; padding: 10px 15px; font-size: 13px; margin: 0; border-radius: 30px; background: linear-gradient(90deg, #ff5e00, #ff8c00); color: #fff; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 0 15px rgba(255, 94, 0, 0.5); transition: 0.3s; white-space: nowrap; }
 
   .search-bar { width: 100%; padding: 15px 20px; background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 15px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; transition: 0.3s; }
   .search-bar:focus { border-color: #ff5e00; }
@@ -85,23 +66,59 @@
   .qty-controls button { width: 32px; height: 32px; padding: 0; font-size: 16px; background: #1a1a1a; color: #ff5e00; border: 1px solid #333; border-radius: 8px; cursor: pointer; }
   .qty-controls span { font-size: 15px; color: #fff; font-weight: 600; }
   
-  #checkoutBtn {
-    width: 100%; padding: 15px; border-radius: 12px; 
-    background: #1a1a1a; border: 1px solid #ff5e00; color: #ff5e00; 
-    font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
-    cursor: pointer; transition: 0.3s; margin-top: 10px;
-  }
+  #checkoutBtn { width: 100%; padding: 15px; border-radius: 12px; background: #1a1a1a; border: 1px solid #ff5e00; color: #ff5e00; font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: 0.3s; margin-top: 10px; }
   #checkoutBtn:hover { background: #ff5e00; color: #fff; box-shadow: 0 0 15px rgba(255, 94, 0, 0.4); }
 
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
 
-  /* Рулетка */
+  /* === НОРМАЛЬНОЕ КОЛЕСО === */
   .roulette-wrap { text-align: center; padding: 10px 0 30px; }
-  .wheel-container { position: relative; width: 280px; height: 280px; margin: 0 auto 20px; }
-  .wheel { width: 100%; height: 100%; border-radius: 50%; border: 6px solid #ff5e00; box-shadow: 0 0 30px rgba(255, 94, 0, 0.5), inset 0 0 20px rgba(255, 94, 0, 0.3); position: relative; transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); overflow: hidden; }
-  .wheel-sector { position: absolute; width: 50%; height: 50%; transform-origin: 100% 100%; left: 0; top: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff; text-align: center; padding: 8px; border: 1px solid rgba(255,255,255,0.1); }
-  .wheel-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, #ff8c00, #ff5e00); border: 4px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 0 20px rgba(255, 94, 0, 0.8); z-index: 2; }
-  .wheel-arrow { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 25px solid #ffcc00; filter: drop-shadow(0 0 10px rgba(255, 204, 0, 0.8)); z-index: 3; }
+  .wheel-container { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
+  
+  .wheel {
+    width: 100%; height: 100%; border-radius: 50%;
+    border: 5px solid #ff5e00;
+    box-shadow: 0 0 30px rgba(255, 94, 0, 0.5), inset 0 0 15px rgba(255, 94, 0, 0.2);
+    position: relative;
+    transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    overflow: hidden;
+    background: #111;
+  }
+  
+  .wheel-sector {
+    position: absolute; top: 0; left: 50%;
+    width: 50%; height: 50%;
+    transform-origin: 0% 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 800; color: #fff; text-align: center;
+    padding: 8px 4px 30px 4px;
+    line-height: 1.1;
+  }
+  
+  .wheel-sector span {
+    display: block;
+    transform-origin: center;
+    max-width: 80px;
+  }
+  
+  .wheel-center {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 60px; height: 60px; border-radius: 50%;
+    background: radial-gradient(circle, #ff8c00, #ff5e00);
+    border: 3px solid #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; box-shadow: 0 0 15px rgba(255, 94, 0, 0.8);
+    z-index: 2;
+  }
+  .wheel-arrow {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 12px solid transparent; border-right: 12px solid transparent;
+    border-top: 20px solid #ffcc00;
+    filter: drop-shadow(0 0 8px rgba(255, 204, 0, 0.8));
+    z-index: 3;
+  }
+  
   #spinBtn { padding: 15px 40px; font-size: 18px; font-weight: 800; border-radius: 30px; background: linear-gradient(90deg, #ff5e00, #ff8c00); color: #fff; border: none; cursor: pointer; box-shadow: 0 0 20px rgba(255, 94, 0, 0.5); transition: 0.3s; }
   #spinBtn:disabled { background: #333; color: #888; cursor: not-allowed; box-shadow: none; }
   #rouletteResult { margin-top: 20px; font-size: 18px; font-weight: 800; min-height: 30px; }
@@ -162,11 +179,8 @@
     <button class="back-btn" onclick="toggleCart()">←</button>
     <h2>Корзина</h2>
   </div>
-  
   <div id="cartItems"></div>
-  
   <div id="cartTotals" style="margin:20px 0; border-top: 1px solid #333; padding-top: 15px;"></div>
-  
   <button id="checkoutBtn" onclick="checkout()">Оформить заказ</button>
 </div>
 
@@ -185,27 +199,55 @@ let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 
 // === РУЛЕТКА (ТОЛЬКО СКИДКИ И ПУСТО) ===
 const SECTORS = [
-  { label: 'Скидка 10%', value: '10', color: '#ff5e00', chance: 40 },
-  { label: 'Скидка 5%', value: '5', color: '#ff8c00', chance: 40 },
-  { label: 'К сожалению, ничего не выпало', value: 'none', color: '#333', chance: 14 },
-  { label: 'Скидка 15%', value: '15', color: '#ff5e00', chance: 4 },
-  { label: 'Скидка 20%', value: '20', color: '#ffcc00', chance: 1 },
-  { label: 'К сожалению, ничего не выпало', value: 'none', color: '#333', chance: 0.5 },
-  { label: 'К сожалению, ничего не выпало', value: 'none', color: '#333', chance: 0.5 }
+  { label: 'Скидка 10%', short: '10%', value: '10', color: '#ff5e00', chance: 40 },
+  { label: 'Скидка 5%', short: '5%', value: '5', color: '#ff8c00', chance: 40 },
+  { label: 'Пусто', short: 'Пусто', value: 'none', color: '#333', chance: 14 },
+  { label: 'Скидка 15%', short: '15%', value: '15', color: '#ff5e00', chance: 4 },
+  { label: 'Скидка 20%', short: '20%', value: '20', color: '#ffcc00', chance: 1 },
+  { label: 'Пусто', short: 'Пусто', value: 'none', color: '#333', chance: 0.5 },
+  { label: 'Пусто', short: 'Пусто', value: 'none', color: '#333', chance: 0.5 }
 ];
 
 function initWheel() {
   const wheel = document.getElementById('wheel');
   const total = SECTORS.reduce((s, x) => s + x.chance, 0);
-  let cumulative = 0;
+  const anglePerSector = SECTORS.map(s => (s.chance / total) * 360);
   
-  wheel.innerHTML = SECTORS.map((s, i) => {
-    const startAngle = (cumulative / total) * 360;
-    cumulative += s.chance;
-    const endAngle = (cumulative / total) * 360;
-    const midAngle = (startAngle + endAngle) / 2;
-    return `<div class="wheel-sector" style="background:${s.color}; transform: rotate(${midAngle}deg) skewY(${90 - (endAngle - startAngle)}deg);">${s.label}</div>`;
-  }).join('');
+  let currentAngle = 0;
+  let html = '';
+  
+  SECTORS.forEach((s, i) => {
+    const sectorAngle = anglePerSector[i];
+    const midAngle = currentAngle + sectorAngle / 2;
+    
+    // Сектор — это сектор круга, который строится через clip-path? Нет, проще через rotate + skew.
+    // Используем конический градиент для фона, а текст поворачиваем отдельно.
+    currentAngle += sectorAngle;
+  });
+  
+  // Рисуем фон колеса через conic-gradient
+  const colors = [];
+  let acc = 0;
+  SECTORS.forEach((s, i) => {
+    const deg = (s.chance / total) * 360;
+    colors.push(`${s.color} ${acc}deg ${acc + deg}deg`);
+    acc += deg;
+  });
+  wheel.style.background = `conic-gradient(${colors.join(', ')})`;
+  
+  // Добавляем текст на сектора
+  let textHtml = '';
+  let angleAcc = 0;
+  SECTORS.forEach((s, i) => {
+    const deg = (s.chance / total) * 360;
+    const mid = angleAcc + deg / 2;
+    textHtml += `<div style="position:absolute; top:0; left:50%; width:50%; height:50%; transform-origin:0% 100%; transform: rotate(${mid}deg); display:flex; align-items:center; justify-content:center; padding-bottom:25px;">
+      <span style="display:block; transform: rotate(${90 - mid}deg); font-size:11px; font-weight:800; color:#fff; text-align:center; max-width:70px;">${s.short}</span>
+    </div>`;
+    angleAcc += deg;
+  });
+  
+  wheel.innerHTML = textHtml;
 }
 
 let isSpinning = false;
