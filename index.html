@@ -71,7 +71,7 @@
 
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
 
-  /* === КОЛЕСО === */
+  /* === КОЛЕСО (ровные сектора, читаемый текст) === */
   .roulette-wrap { text-align: center; padding: 10px 0 30px; }
   .wheel-container { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
   
@@ -82,6 +82,27 @@
     position: relative;
     transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
     overflow: hidden;
+    background: #111;
+  }
+  
+  .wheel-sector {
+    position: absolute; top: 0; left: 50%;
+    width: 50%; height: 50%;
+    transform-origin: 0% 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; color: #fff;
+    text-align: center;
+    padding: 0 0 35px 0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    border-left: 1px solid rgba(255,255,255,0.1);
+    pointer-events: none;
+  }
+  
+  .wheel-sector span {
+    display: block;
+    transform: rotate(90deg);
+    max-width: 70px;
+    line-height: 1.1;
   }
   
   .wheel-center {
@@ -181,42 +202,44 @@ let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 
 // === РУЛЕТКА ===
+// 12 одинаковых секторов, но шансы — отдельно
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 40 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 40 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 14 },
-  { short: '15%', value: '15', color: '#ff5e00', chance: 4 },
-  { short: '20%', value: '20', color: '#ffcc00', chance: 1 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 0.5 },
-  { short: 'Пусто', value: 'none', color: '#333', chance: 0.5 }
+  { short: 'Пусто', value: 'none', color: '#333', chance: 8 },
+  { short: '10%', value: '10', color: '#ff5e00', chance: 4 },
+  { short: '5%', value: '5', color: '#ff8c00', chance: 4 },
+  { short: '15%', value: '15', color: '#ff5e00', chance: 1.5 },
+  { short: 'Пусто', value: 'none', color: '#333', chance: 1 },
+  { short: '20%', value: '20', color: '#ffcc00', chance: 0.5 },
+  { short: '10%', value: '10', color: '#ff5e00', chance: 0.3 },
+  { short: '5%', value: '5', color: '#ff8c00', chance: 0.3 },
+  { short: 'Пусто', value: 'none', color: '#333', chance: 0.2 },
+  { short: 'Пусто', value: 'none', color: '#333', chance: 0.2 }
 ];
 
 function initWheel() {
   const wheel = document.getElementById('wheel');
   const total = SECTORS.reduce((s, x) => s + x.chance, 0);
-  const anglePerSector = SECTORS.map(s => (s.chance / total) * 360);
   
-  // Фон через conic-gradient
+  // Фон — ровные 12 секторов по 30 градусов
   const colors = [];
   let acc = 0;
   SECTORS.forEach((s) => {
-    const deg = (s.chance / total) * 360;
+    const deg = 360 / SECTORS.length;
     colors.push(`${s.color} ${acc}deg ${acc + deg}deg`);
     acc += deg;
   });
   wheel.style.background = `conic-gradient(${colors.join(', ')})`;
   
-  // Текст: каждый сектор — отдельный блок, повёрнутый на середину угла,
-  // а сам текст внутри повёрнут обратно, чтобы был горизонтальным.
+  // Текст в каждом секторе: поворачиваем на середину сектора + 90°, чтобы он читался вдоль радиуса
   let textHtml = '';
-  let angleAcc = 0;
-  SECTORS.forEach((s) => {
-    const deg = (s.chance / total) * 360;
-    const mid = angleAcc + deg / 2;
+  const step = 360 / SECTORS.length;
+  SECTORS.forEach((s, i) => {
+    const mid = i * step + step / 2;
     textHtml += `<div style="position:absolute; inset:0; transform: rotate(${mid}deg); display:flex; align-items:flex-start; justify-content:center; pointer-events:none;">
-      <span style="display:block; margin-top:18px; font-size:13px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; transform: rotate(${-mid}deg);">${s.short}</span>
+      <span style="display:block; margin-top:10px; transform: rotate(180deg); font-size:10px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; white-space:nowrap;">${s.short}</span>
     </div>`;
-    angleAcc += deg;
   });
   
   wheel.innerHTML = textHtml;
