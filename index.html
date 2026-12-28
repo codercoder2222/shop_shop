@@ -90,20 +90,7 @@
   .promo-btn { padding: 12px 30px; font-size: 16px; font-weight: 800; border-radius: 30px; background: #55ff88; color: #000; border: none; cursor: pointer; }
   .promo-status { margin-top: 15px; font-weight: 600; }
 
-  /* Кнопка копирования промокода */
-  .copy-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(85, 255, 136, 0.15);
-    border: 1px solid #55ff88;
-    color: #55ff88;
-    padding: 6px 12px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 8px;
-    transition: 0.2s;
-  }
+  .copy-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(85, 255, 136, 0.15); border: 1px solid #55ff88; color: #55ff88; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: 0.2s; }
   .copy-btn:hover { background: #55ff88; color: #000; }
 </style>
 </head>
@@ -171,22 +158,26 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TG_USERNAME = "capitalcartelmngr";
 
+// ⚠️ СЕКРЕТНЫЙ КОД ДЛЯ АДМИНОВ (бесконечные крутки)
+const ADMIN_SECRET = "CapitalDNCartel";
+
 let products = [];
 let cart = [];
 let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
+let isAdmin = localStorage.getItem('is_admin') === 'true';
 
 // === РУЛЕТКА ===
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 45 },
   { short: '15%', value: '15', color: '#ff5e00', chance: 3 },
-  { short: 'Жижа на выбор', value: 'zhizha', color: '#2AABEE', chance: 0 },
+  { short: 'Жижа', value: 'zhizha', color: '#2AABEE', chance: 0 },
   { short: '20%', value: '20', color: '#ffcc00', chance: 1 },
-  { short: 'Одноразка на выбор', value: 'odnorazka', color: '#2AABEE', chance: 0 },
+  { short: 'Одноразка', value: 'odnorazka', color: '#2AABEE', chance: 0 },
   { short: '10%', value: '10', color: '#ff5e00', chance: 3 },
-  { short: 'Картридж на выбор', value: 'kartridzh', color: '#2AABEE', chance: 0 },
+  { short: 'Картридж', value: 'kartridzh', color: '#2AABEE', chance: 0 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 3 }
 ];
 
@@ -208,7 +199,7 @@ function initWheel() {
   SECTORS.forEach((s, i) => {
     const mid = i * step + step / 2;
     textHtml += `<div style="position:absolute; inset:0; transform: rotate(${mid}deg); display:flex; align-items:flex-start; justify-content:center; pointer-events:none;">
-      <span style="display:block; margin-top:10px; transform: rotate(180deg); font-size:10px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; white-space:nowrap;">${s.short}</span>
+      <span style="display:block; margin-top:12px; transform: rotate(180deg); font-size:9px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; max-width:60px; text-align:center; line-height:1.05; word-break:break-word;">${s.short}</span>
     </div>`;
   });
   
@@ -218,11 +209,14 @@ function initWheel() {
 let isSpinning = false;
 function spinWheel() {
   if (isSpinning) return;
-  const lastSpin = localStorage.getItem('last_spin');
-  const today = new Date().toDateString();
-  if (lastSpin === today) {
-    document.getElementById('rouletteResult').innerText = 'Вы уже крутили сегодня. Возвращайтесь завтра!';
-    return;
+  
+  if (!isAdmin) {
+    const lastSpin = localStorage.getItem('last_spin');
+    const today = new Date().toDateString();
+    if (lastSpin === today) {
+      document.getElementById('rouletteResult').innerText = 'Вы уже крутили сегодня. Возвращайтесь завтра!';
+      return;
+    }
   }
   
   isSpinning = true;
@@ -245,7 +239,7 @@ function spinWheel() {
   setTimeout(() => {
     isSpinning = false;
     document.getElementById('spinBtn').disabled = false;
-    localStorage.setItem('last_spin', today);
+    if (!isAdmin) localStorage.setItem('last_spin', today);
     
     const resEl = document.getElementById('rouletteResult');
     if (chosen.value === 'none') {
@@ -264,7 +258,6 @@ function spinWheel() {
   }, 4000);
 }
 
-// Копирование промокода
 function copyPromo(code, btn) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(code).then(() => {
@@ -302,10 +295,20 @@ function showPromo() {
 
 function applyPromo() {
   const code = document.getElementById('promoInput').value.trim().toUpperCase();
+  const status = document.getElementById('promoStatus');
+
+  // Проверка на секретный админ-код
+  if (code === ADMIN_SECRET.toUpperCase()) {
+    isAdmin = true;
+    localStorage.setItem('is_admin', 'true');
+    status.innerText = 'Админ-режим активирован! Крутите рулетку сколько угодно.';
+    status.style.color = '#ffcc00';
+    return;
+  }
+
   const promos = JSON.parse(localStorage.getItem('promos')) || [];
   const found = promos.find(p => p.code === code && !p.used);
   
-  const status = document.getElementById('promoStatus');
   if (!found) {
     status.innerText = 'Промокод не найден или уже использован.';
     status.style.color = '#ff3333';
