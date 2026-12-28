@@ -71,7 +71,7 @@
 
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
 
-  /* === НОРМАЛЬНОЕ КОЛЕСО === */
+  /* === КОЛЕСО === */
   .roulette-wrap { text-align: center; padding: 10px 0 30px; }
   .wheel-container { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
   
@@ -82,23 +82,6 @@
     position: relative;
     transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
     overflow: hidden;
-    background: #111;
-  }
-  
-  .wheel-sector {
-    position: absolute; top: 0; left: 50%;
-    width: 50%; height: 50%;
-    transform-origin: 0% 100%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 9px; font-weight: 800; color: #fff; text-align: center;
-    padding: 8px 4px 30px 4px;
-    line-height: 1.1;
-  }
-  
-  .wheel-sector span {
-    display: block;
-    transform-origin: center;
-    max-width: 80px;
   }
   
   .wheel-center {
@@ -197,15 +180,15 @@ let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 
-// === РУЛЕТКА (ТОЛЬКО СКИДКИ И ПУСТО) ===
+// === РУЛЕТКА ===
 const SECTORS = [
-  { label: 'Скидка 10%', short: '10%', value: '10', color: '#ff5e00', chance: 40 },
-  { label: 'Скидка 5%', short: '5%', value: '5', color: '#ff8c00', chance: 40 },
-  { label: 'Пусто', short: 'Пусто', value: 'none', color: '#333', chance: 14 },
-  { label: 'Скидка 15%', short: '15%', value: '15', color: '#ff5e00', chance: 4 },
-  { label: 'Скидка 20%', short: '20%', value: '20', color: '#ffcc00', chance: 1 },
-  { label: 'Пусто', short: 'Пусто', value: 'none', color: '#333', chance: 0.5 },
-  { label: 'Пусто', short: 'Пусто', value: 'none', color: '#333', chance: 0.5 }
+  { short: '10%', value: '10', color: '#ff5e00', chance: 40 },
+  { short: '5%', value: '5', color: '#ff8c00', chance: 40 },
+  { short: 'Пусто', value: 'none', color: '#333', chance: 14 },
+  { short: '15%', value: '15', color: '#ff5e00', chance: 4 },
+  { short: '20%', value: '20', color: '#ffcc00', chance: 1 },
+  { short: 'Пусто', value: 'none', color: '#333', chance: 0.5 },
+  { short: 'Пусто', value: 'none', color: '#333', chance: 0.5 }
 ];
 
 function initWheel() {
@@ -213,36 +196,25 @@ function initWheel() {
   const total = SECTORS.reduce((s, x) => s + x.chance, 0);
   const anglePerSector = SECTORS.map(s => (s.chance / total) * 360);
   
-  let currentAngle = 0;
-  let html = '';
-  
-  SECTORS.forEach((s, i) => {
-    const sectorAngle = anglePerSector[i];
-    const midAngle = currentAngle + sectorAngle / 2;
-    
-    // Сектор — это сектор круга, который строится через clip-path? Нет, проще через rotate + skew.
-    // Используем конический градиент для фона, а текст поворачиваем отдельно.
-    currentAngle += sectorAngle;
-  });
-  
-  // Рисуем фон колеса через conic-gradient
+  // Фон через conic-gradient
   const colors = [];
   let acc = 0;
-  SECTORS.forEach((s, i) => {
+  SECTORS.forEach((s) => {
     const deg = (s.chance / total) * 360;
     colors.push(`${s.color} ${acc}deg ${acc + deg}deg`);
     acc += deg;
   });
   wheel.style.background = `conic-gradient(${colors.join(', ')})`;
   
-  // Добавляем текст на сектора
+  // Текст: каждый сектор — отдельный блок, повёрнутый на середину угла,
+  // а сам текст внутри повёрнут обратно, чтобы был горизонтальным.
   let textHtml = '';
   let angleAcc = 0;
-  SECTORS.forEach((s, i) => {
+  SECTORS.forEach((s) => {
     const deg = (s.chance / total) * 360;
     const mid = angleAcc + deg / 2;
-    textHtml += `<div style="position:absolute; top:0; left:50%; width:50%; height:50%; transform-origin:0% 100%; transform: rotate(${mid}deg); display:flex; align-items:center; justify-content:center; padding-bottom:25px;">
-      <span style="display:block; transform: rotate(${90 - mid}deg); font-size:11px; font-weight:800; color:#fff; text-align:center; max-width:70px;">${s.short}</span>
+    textHtml += `<div style="position:absolute; inset:0; transform: rotate(${mid}deg); display:flex; align-items:flex-start; justify-content:center; pointer-events:none;">
+      <span style="display:block; margin-top:18px; font-size:13px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; transform: rotate(${-mid}deg);">${s.short}</span>
     </div>`;
     angleAcc += deg;
   });
