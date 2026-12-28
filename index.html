@@ -99,7 +99,7 @@
   <button class="top-action-btn roulette" onclick="showRoulette()">🎰 Рулетка</button>
 </div>
 
-<input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="handleSearch()">
+<input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderProducts()">
 <div class="filters" id="filtersContainer">
   <button class="filter-btn active" onclick="setFilter('all')">Все</button>
   <button class="filter-btn" onclick="setFilter('Жижи')">Жижи</button>
@@ -141,14 +141,12 @@ const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TG_USERNAME = "capitalcartelmngr";
-const ADMIN_SECRET = "CapitalDNCartel";
 
 let products = [];
 let cart = [];
 let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
-let isAdmin = localStorage.getItem('is_admin') === 'true';
 
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
@@ -163,6 +161,7 @@ const SECTORS = [
 ];
 
 let currentRotation = 0;
+let isSpinning = false;
 
 function initWheel() {
   const wheel = document.getElementById('wheel');
@@ -190,24 +189,20 @@ function initWheel() {
   setTimeout(() => { wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)'; }, 50);
 }
 
-let isSpinning = false;
-
 function spinWheel() {
   if (isSpinning) return;
-  
-  if (!isAdmin) {
-    const lastSpin = localStorage.getItem('last_spin');
-    const today = new Date().toDateString();
-    if (lastSpin === today) {
-      document.getElementById('rouletteResult').innerText = 'Вы уже крутили сегодня. Возвращайтесь завтра!';
-      return;
-    }
+
+  const lastSpin = localStorage.getItem('last_spin');
+  const today = new Date().toDateString();
+  if (lastSpin === today) {
+    document.getElementById('rouletteResult').innerText = 'Вы уже крутили сегодня. Возвращайтесь завтра!';
+    return;
   }
-  
+
   isSpinning = true;
   document.getElementById('spinBtn').disabled = true;
   document.getElementById('rouletteResult').innerText = '';
-  
+
   const totalChance = SECTORS.reduce((s, x) => s + x.chance, 0);
   let r = Math.random() * totalChance;
   let chosenIndex = 0;
@@ -216,29 +211,27 @@ function spinWheel() {
     r -= SECTORS[i].chance;
   }
   const chosen = SECTORS[chosenIndex];
-  
+
   const step = 360 / SECTORS.length;
   const targetMid = chosenIndex * step + step / 2;
-  
+
   const spins = 5 + Math.floor(Math.random() * 3);
   const base = ((360 - targetMid) % 360 + 360) % 360;
   const currentMod = ((currentRotation % 360) + 360) % 360;
   let delta = base - currentMod;
   if (delta < 0) delta += 360;
   currentRotation += spins * 360 + delta;
-  
+
   const wheel = document.getElementById('wheel');
   wheel.style.transform = `rotate(${currentRotation}deg)`;
-  
+
   setTimeout(() => {
     isSpinning = false;
     document.getElementById('spinBtn').disabled = false;
-    if (!isAdmin) localStorage.setItem('last_spin', today);
-    
+    localStorage.setItem('last_spin', today);
+
     const resEl = document.getElementById('rouletteResult');
-    if (chosen.value === 'none') {
-      resEl.innerHTML = `<span style="color:#ff3333;">😢 К сожалению, ничего не выпало</span>`;
-    } else if (['5','10','15','20'].includes(chosen.value)) {
+    if (['5','10','15','20'].includes(chosen.value)) {
       const code = `SAVE${chosen.value}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
       const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
       resEl.innerHTML = `
@@ -250,8 +243,6 @@ function spinWheel() {
       activePromo = { code, discount: parseInt(chosen.value), expiresAt };
       localStorage.setItem('active_promo', JSON.stringify(activePromo));
       updateCart();
-    } else {
-      resEl.innerHTML = `<span style="color:#2AABEE;">🎁 Вы выиграли: <b>${chosen.short}</b><br>Напишите менеджеру, чтобы забрать приз!</span>`;
     }
   }, 4000);
 }
@@ -282,32 +273,6 @@ function fallbackCopy(code, btn) {
     alert('Не удалось скопировать. Код: ' + code);
   }
   document.body.removeChild(ta);
-}
-
-function handleSearch() {
-  const val = document.getElementById('searchInput').value.trim().toUpperCase();
-
-  if (val === ADMIN_SECRET.toUpperCase()) {
-    isAdmin = true;
-    localStorage.setItem('is_admin', 'true');
-    document.getElementById('searchInput').value = '';
-    renderProducts();
-    alert('Админ-режим активирован! Крутите рулетку сколько угодно.');
-    return;
-  }
-
-  if (val === 'EXIT' || val === 'ВЫХОД') {
-    isAdmin = false;
-    localStorage.removeItem('is_admin');
-    localStorage.setItem('last_spin', new Date().toDateString());
-    document.getElementById('searchInput').value = '';
-    renderProducts();
-    alert('Админ-режим выключен. Лимит — 1 прокрут в день (сегодня уже использован).');
-    setTimeout(() => location.reload(), 500);
-    return;
-  }
-
-  renderProducts();
 }
 
 async function loadProducts() {
@@ -358,7 +323,7 @@ function renderProducts() {
     return;
   }
 
-  document.getElementById('products').innerHTML = filtered.map((p, index) => {
+  document.getElementById('products').innerHTML = filtered.map((p) => {
     const available = p.qty > 0;
     const isFav = favorites.includes(p.id);
     const flavorsHtml = (p.flavors && p.flavors.length > 0) 
