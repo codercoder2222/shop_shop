@@ -157,8 +157,6 @@ const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TG_USERNAME = "capitalcartelmngr";
-
-// ⚠️ СЕКРЕТНЫЙ КОД ДЛЯ АДМИНОВ (бесконечные крутки)
 const ADMIN_SECRET = "CapitalDNCartel";
 
 let products = [];
@@ -169,21 +167,23 @@ let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 let isAdmin = localStorage.getItem('is_admin') === 'true';
 
 // === РУЛЕТКА ===
+// Товарные призы = 0% (никогда не выпадают, только для вида на колесе)
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 45 },
-  { short: '15%', value: '15', color: '#ff5e00', chance: 3 },
+  { short: '15%', value: '15', color: '#ff5e00', chance: 7 },
   { short: 'Жижа', value: 'zhizha', color: '#2AABEE', chance: 0 },
-  { short: '20%', value: '20', color: '#ffcc00', chance: 1 },
+  { short: '20%', value: '20', color: '#ffcc00', chance: 3 },
   { short: 'Одноразка', value: 'odnorazka', color: '#2AABEE', chance: 0 },
-  { short: '10%', value: '10', color: '#ff5e00', chance: 3 },
+  { short: '10%', value: '10', color: '#ff5e00', chance: 0 },
   { short: 'Картридж', value: 'kartridzh', color: '#2AABEE', chance: 0 },
-  { short: '5%', value: '5', color: '#ff8c00', chance: 3 }
+  { short: '5%', value: '5', color: '#ff8c00', chance: 0 }
 ];
+
+let currentRotation = 0;
 
 function initWheel() {
   const wheel = document.getElementById('wheel');
-  const total = SECTORS.reduce((s, x) => s + x.chance, 0);
   
   const colors = [];
   let acc = 0;
@@ -194,19 +194,25 @@ function initWheel() {
   });
   wheel.style.background = `conic-gradient(${colors.join(', ')})`;
   
+  // Текст: блок поворачиваем на угол сектора так, чтобы он смотрел от центра,
+  // а текст внутри оставляем горизонтальным (поворачиваем обратно на тот же угол)
   let textHtml = '';
   const step = 360 / SECTORS.length;
   SECTORS.forEach((s, i) => {
     const mid = i * step + step / 2;
-    textHtml += `<div style="position:absolute; inset:0; transform: rotate(${mid}deg); display:flex; align-items:flex-start; justify-content:center; pointer-events:none;">
-      <span style="display:block; margin-top:12px; transform: rotate(180deg); font-size:9px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; max-width:60px; text-align:center; line-height:1.05; word-break:break-word;">${s.short}</span>
+    textHtml += `<div style="position:absolute; top:50%; left:50%; width:50%; height:1px; transform-origin: 0% 50%; transform: rotate(${mid - 90}deg); pointer-events:none;">
+      <span style="position:absolute; right:10px; top:-7px; font-size:9px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; max-width:70px; text-align:right; line-height:1.05; word-break:break-word;">${s.short}</span>
     </div>`;
   });
   
   wheel.innerHTML = textHtml;
+  wheel.style.transition = 'none';
+  wheel.style.transform = `rotate(${currentRotation}deg)`;
+  setTimeout(() => { wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)'; }, 50);
 }
 
 let isSpinning = false;
+
 function spinWheel() {
   if (isSpinning) return;
   
@@ -223,18 +229,30 @@ function spinWheel() {
   document.getElementById('spinBtn').disabled = true;
   document.getElementById('rouletteResult').innerText = '';
   
-  const total = SECTORS.reduce((s, x) => s + x.chance, 0);
-  let r = Math.random() * total;
-  let chosen = SECTORS[0];
-  for (const s of SECTORS) {
-    if (r < s.chance) { chosen = s; break; }
-    r -= s.chance;
+  // Выбираем приз строго по шансам
+  const totalChance = SECTORS.reduce((s, x) => s + x.chance, 0);
+  let r = Math.random() * totalChance;
+  let chosenIndex = 0;
+  for (let i = 0; i < SECTORS.length; i++) {
+    if (SECTORS[i].chance > 0 && r < SECTORS[i].chance) { chosenIndex = i; break; }
+    r -= SECTORS[i].chance;
   }
+  const chosen = SECTORS[chosenIndex];
+  
+  // Считаем угол для нужного сектора
+  const step = 360 / SECTORS.length;
+  const targetMid = chosenIndex * step + step / 2;
+  
+  // Стрелка на 0° (сверху). Чтобы нужный сектор оказался на 0°, нужно повернуть колесо на -targetMid (плюс целые обороты).
+  const spins = 5 + Math.floor(Math.random() * 3);
+  const base = ((360 - targetMid) % 360 + 360) % 360;
+  const currentMod = ((currentRotation % 360) + 360) % 360;
+  let delta = base - currentMod;
+  if (delta < 0) delta += 360;
+  currentRotation += spins * 360 + delta;
   
   const wheel = document.getElementById('wheel');
-  const spins = 5 + Math.floor(Math.random() * 3);
-  const angle = spins * 360 + Math.floor(Math.random() * 360);
-  wheel.style.transform = `rotate(${angle}deg)`;
+  wheel.style.transform = `rotate(${currentRotation}deg)`;
   
   setTimeout(() => {
     isSpinning = false;
@@ -244,7 +262,7 @@ function spinWheel() {
     const resEl = document.getElementById('rouletteResult');
     if (chosen.value === 'none') {
       resEl.innerHTML = `<span style="color:#ff3333;">😢 К сожалению, ничего не выпало</span>`;
-    } else {
+    } else if (['5','10','15','20'].includes(chosen.value)) {
       const code = `SAVE${chosen.value}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
       resEl.innerHTML = `
         <span style="color:#55ff88;">🎉 Вы выиграли скидку ${chosen.value}%!</span><br>
@@ -254,6 +272,8 @@ function spinWheel() {
       const promos = JSON.parse(localStorage.getItem('promos')) || [];
       promos.push({ code, discount: parseInt(chosen.value), used: false });
       localStorage.setItem('promos', JSON.stringify(promos));
+    } else {
+      resEl.innerHTML = `<span style="color:#2AABEE;">🎁 Вы выиграли: <b>${chosen.short}</b><br>Напишите менеджеру, чтобы забрать приз!</span>`;
     }
   }, 4000);
 }
@@ -297,7 +317,6 @@ function applyPromo() {
   const code = document.getElementById('promoInput').value.trim().toUpperCase();
   const status = document.getElementById('promoStatus');
 
-  // Проверка на секретный админ-код
   if (code === ADMIN_SECRET.toUpperCase()) {
     isAdmin = true;
     localStorage.setItem('is_admin', 'true');
