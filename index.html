@@ -18,33 +18,12 @@
   
   #cartBtnHeader { width: auto; padding: 10px 15px; font-size: 13px; margin: 0; border-radius: 30px; background: linear-gradient(90deg, #ff5e00, #ff8c00); color: #fff; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 0 15px rgba(255, 94, 0, 0.5); transition: 0.3s; white-space: nowrap; }
 
-  /* Верхние кнопки под шапкой */
-  .top-actions {
-    display: flex; gap: 10px; margin-bottom: 15px;
-  }
-  .top-action-btn {
-    flex: 1; padding: 12px 10px; font-size: 14px; font-weight: 800;
-    border-radius: 15px; cursor: pointer; transition: 0.3s;
-    text-align: center; white-space: nowrap;
-  }
-  .top-action-btn.roulette {
-    background: rgba(255, 204, 0, 0.15);
-    border: 1px solid #ffcc00;
-    color: #ffcc00;
-    box-shadow: 0 0 12px rgba(255, 204, 0, 0.3);
-  }
-  .top-action-btn.roulette:hover {
-    background: #ffcc00; color: #000;
-  }
-  .top-action-btn.promo {
-    background: rgba(85, 255, 136, 0.1);
-    border: 1px solid #55ff88;
-    color: #55ff88;
-    box-shadow: 0 0 12px rgba(85, 255, 136, 0.2);
-  }
-  .top-action-btn.promo:hover {
-    background: #55ff88; color: #000;
-  }
+  .top-actions { display: flex; gap: 10px; margin-bottom: 15px; }
+  .top-action-btn { flex: 1; padding: 12px 10px; font-size: 14px; font-weight: 800; border-radius: 15px; cursor: pointer; transition: 0.3s; text-align: center; white-space: nowrap; }
+  .top-action-btn.roulette { background: rgba(255, 204, 0, 0.15); border: 1px solid #ffcc00; color: #ffcc00; box-shadow: 0 0 12px rgba(255, 204, 0, 0.3); }
+  .top-action-btn.roulette:hover { background: #ffcc00; color: #000; }
+  .top-action-btn.promo { background: rgba(85, 255, 136, 0.1); border: 1px solid #55ff88; color: #55ff88; box-shadow: 0 0 12px rgba(85, 255, 136, 0.2); }
+  .top-action-btn.promo:hover { background: #55ff88; color: #000; }
 
   .search-bar { width: 100%; padding: 15px 20px; background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 15px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; transition: 0.3s; }
   .search-bar:focus { border-color: #ff5e00; }
@@ -98,35 +77,9 @@
   /* === КОЛЕСО === */
   .roulette-wrap { text-align: center; padding: 10px 0 30px; }
   .wheel-container { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
-  
-  .wheel {
-    width: 100%; height: 100%; border-radius: 50%;
-    border: 5px solid #ff5e00;
-    box-shadow: 0 0 30px rgba(255, 94, 0, 0.5), inset 0 0 15px rgba(255, 94, 0, 0.2);
-    position: relative;
-    transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
-    overflow: hidden;
-    background: #111;
-  }
-  
-  .wheel-center {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: 60px; height: 60px; border-radius: 50%;
-    background: radial-gradient(circle, #ff8c00, #ff5e00);
-    border: 3px solid #fff;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px; box-shadow: 0 0 15px rgba(255, 94, 0, 0.8);
-    z-index: 2;
-  }
-  .wheel-arrow {
-    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-    width: 0; height: 0;
-    border-left: 12px solid transparent; border-right: 12px solid transparent;
-    border-top: 20px solid #ffcc00;
-    filter: drop-shadow(0 0 8px rgba(255, 204, 0, 0.8));
-    z-index: 3;
-  }
-  
+  .wheel { width: 100%; height: 100%; border-radius: 50%; border: 5px solid #ff5e00; box-shadow: 0 0 30px rgba(255, 94, 0, 0.5), inset 0 0 15px rgba(255, 94, 0, 0.2); position: relative; transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); overflow: hidden; background: #111; }
+  .wheel-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, #ff8c00, #ff5e00); border: 3px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 0 15px rgba(255, 94, 0, 0.8); z-index: 2; }
+  .wheel-arrow { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #ffcc00; filter: drop-shadow(0 0 8px rgba(255, 204, 0, 0.8)); z-index: 3; }
   #spinBtn { padding: 15px 40px; font-size: 18px; font-weight: 800; border-radius: 30px; background: linear-gradient(90deg, #ff5e00, #ff8c00); color: #fff; border: none; cursor: pointer; box-shadow: 0 0 20px rgba(255, 94, 0, 0.5); transition: 0.3s; }
   #spinBtn:disabled { background: #333; color: #888; cursor: not-allowed; box-shadow: none; }
   #rouletteResult { margin-top: 20px; font-size: 18px; font-weight: 800; min-height: 30px; }
@@ -136,6 +89,22 @@
   .promo-input { width: 100%; max-width: 300px; margin: 10px auto; padding: 12px; border-radius: 10px; border: 1px solid #55ff88; background: #111; color: #fff; text-align: center; font-size: 16px; outline: none; }
   .promo-btn { padding: 12px 30px; font-size: 16px; font-weight: 800; border-radius: 30px; background: #55ff88; color: #000; border: none; cursor: pointer; }
   .promo-status { margin-top: 15px; font-weight: 600; }
+
+  /* Кнопка копирования промокода */
+  .copy-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(85, 255, 136, 0.15);
+    border: 1px solid #55ff88;
+    color: #55ff88;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: 0.2s;
+  }
+  .copy-btn:hover { background: #55ff88; color: #000; }
 </style>
 </head>
 <body>
@@ -145,7 +114,6 @@
   <button id="cartBtnHeader" onclick="toggleCart()">🛒 Корзина (<span id="cartCountHeader">0</span>)</button>
 </div>
 
-<!-- Верхние кнопки: Рулетка и Промокод (сразу под шапкой) -->
 <div class="top-actions">
   <button class="top-action-btn roulette" onclick="showRoulette()">🎰 Рулетка</button>
   <button class="top-action-btn promo" onclick="showPromo()">🎟 Промокод</button>
@@ -209,7 +177,7 @@ let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 
-// === РУЛЕТКА: ТОЛЬКО СКИДКИ И ТОВАРЫ, БЕЗ ПУСТО ===
+// === РУЛЕТКА ===
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 45 },
@@ -284,12 +252,45 @@ function spinWheel() {
       resEl.innerHTML = `<span style="color:#ff3333;">😢 К сожалению, ничего не выпало</span>`;
     } else {
       const code = `SAVE${chosen.value}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-      resEl.innerHTML = `<span style="color:#55ff88;">🎉 Вы выиграли скидку ${chosen.value}%!<br>Ваш промокод: <b>${code}</b></span>`;
+      resEl.innerHTML = `
+        <span style="color:#55ff88;">🎉 Вы выиграли скидку ${chosen.value}%!</span><br>
+        <span style="color:#fff; font-size:15px;">Ваш промокод: <b>${code}</b></span><br>
+        <button class="copy-btn" onclick="copyPromo('${code}', this)">📋 Копировать</button>
+      `;
       const promos = JSON.parse(localStorage.getItem('promos')) || [];
       promos.push({ code, discount: parseInt(chosen.value), used: false });
       localStorage.setItem('promos', JSON.stringify(promos));
     }
   }, 4000);
+}
+
+// Копирование промокода
+function copyPromo(code, btn) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => {
+      btn.innerText = '✅ Скопировано!';
+      setTimeout(() => { btn.innerText = '📋 Копировать'; }, 2000);
+    }).catch(() => fallbackCopy(code, btn));
+  } else {
+    fallbackCopy(code, btn);
+  }
+}
+
+function fallbackCopy(code, btn) {
+  const ta = document.createElement('textarea');
+  ta.value = code;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    btn.innerText = '✅ Скопировано!';
+    setTimeout(() => { btn.innerText = '📋 Копировать'; }, 2000);
+  } catch (e) {
+    alert('Не удалось скопировать. Код: ' + code);
+  }
+  document.body.removeChild(ta);
 }
 
 // === ПРОМОКОД ===
