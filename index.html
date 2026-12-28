@@ -72,7 +72,6 @@
 
   .empty-msg { color: #666; text-align: center; grid-column: 1 / -1; padding: 20px; font-weight: 600; }
 
-  /* === КОЛЕСО === */
   .roulette-wrap { text-align: center; padding: 10px 0 30px; }
   .wheel-container { position: relative; width: 320px; height: 320px; margin: 0 auto 20px; }
   .wheel { width: 100%; height: 100%; border-radius: 50%; border: 5px solid #ff5e00; box-shadow: 0 0 30px rgba(255, 94, 0, 0.5), inset 0 0 15px rgba(255, 94, 0, 0.2); position: relative; transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); overflow: hidden; background: #111; }
@@ -151,7 +150,6 @@ let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
 let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 let isAdmin = localStorage.getItem('is_admin') === 'true';
 
-// === РУЛЕТКА ===
 const SECTORS = [
   { short: '10%', value: '10', color: '#ff5e00', chance: 45 },
   { short: '5%', value: '5', color: '#ff8c00', chance: 45 },
@@ -168,7 +166,6 @@ let currentRotation = 0;
 
 function initWheel() {
   const wheel = document.getElementById('wheel');
-  
   const colors = [];
   let acc = 0;
   SECTORS.forEach((s) => {
@@ -287,7 +284,6 @@ function fallbackCopy(code, btn) {
   document.body.removeChild(ta);
 }
 
-// === СКРЫТАЯ АДМИНКА ЧЕРЕЗ ПОИСК ===
 function handleSearch() {
   const val = document.getElementById('searchInput').value.trim().toUpperCase();
 
@@ -314,7 +310,6 @@ function handleSearch() {
   renderProducts();
 }
 
-// === ОБЩАЯ ЛОГИКА ===
 async function loadProducts() {
   const { data, error } = await supabaseClient.from('products').select('*').order('sort_order', { ascending: true });
   if (error) {
@@ -485,19 +480,9 @@ function updateCart() {
   totalsEl.innerHTML = html;
 }
 
-function usePromo() {
-  alert('Промокод будет применён к этому заказу.');
-}
-
-function skipPromo() {
-  activePromo = null;
-  localStorage.removeItem('active_promo');
-  updateCart();
-}
-
-function toggleCart() {
-  document.getElementById('cartPanel').classList.toggle('open');
-}
+function usePromo() { alert('Промокод будет применён к этому заказу.'); }
+function skipPromo() { activePromo = null; localStorage.removeItem('active_promo'); updateCart(); }
+function toggleCart() { document.getElementById('cartPanel').classList.toggle('open'); }
 
 function checkout() {
   if (cart.length === 0) return alert('Корзина пуста');
