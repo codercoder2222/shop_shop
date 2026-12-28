@@ -22,8 +22,6 @@
   .top-action-btn { flex: 1; padding: 12px 10px; font-size: 14px; font-weight: 800; border-radius: 15px; cursor: pointer; transition: 0.3s; text-align: center; white-space: nowrap; }
   .top-action-btn.roulette { background: rgba(255, 204, 0, 0.15); border: 1px solid #ffcc00; color: #ffcc00; box-shadow: 0 0 12px rgba(255, 204, 0, 0.3); }
   .top-action-btn.roulette:hover { background: #ffcc00; color: #000; }
-  .top-action-btn.promo { background: rgba(85, 255, 136, 0.1); border: 1px solid #55ff88; color: #55ff88; box-shadow: 0 0 12px rgba(85, 255, 136, 0.2); }
-  .top-action-btn.promo:hover { background: #55ff88; color: #000; }
 
   .search-bar { width: 100%; padding: 15px 20px; background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 15px; color: #fff; font-size: 14px; margin-bottom: 15px; outline: none; transition: 0.3s; }
   .search-bar:focus { border-color: #ff5e00; }
@@ -84,37 +82,11 @@
   #spinBtn:disabled { background: #333; color: #888; cursor: not-allowed; box-shadow: none; }
   #rouletteResult { margin-top: 20px; font-size: 18px; font-weight: 800; min-height: 30px; }
 
-  /* Промокод */
-  .promo-wrap { text-align: center; padding: 20px; }
-  .promo-input { width: 100%; max-width: 300px; margin: 10px auto; padding: 12px; border-radius: 10px; border: 1px solid #55ff88; background: #111; color: #fff; text-align: center; font-size: 16px; outline: none; }
-  .promo-btn { padding: 12px 30px; font-size: 16px; font-weight: 800; border-radius: 30px; background: #55ff88; color: #000; border: none; cursor: pointer; }
-  .promo-status { margin-top: 15px; font-weight: 600; }
-
   .copy-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(85, 255, 136, 0.15); border: 1px solid #55ff88; color: #55ff88; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: 0.2s; }
   .copy-btn:hover { background: #55ff88; color: #000; }
 
-  /* Уведомление о промокоде в корзине */
-  .promo-notice {
-    background: rgba(85, 255, 136, 0.1);
-    border: 1px solid #55ff88;
-    border-radius: 10px;
-    padding: 10px;
-    margin: 10px 0;
-    font-size: 12px;
-    color: #55ff88;
-  }
-  .promo-notice button {
-    margin-top: 6px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: #55ff88;
-    border: none;
-    color: #000;
-    font-weight: 700;
-    cursor: pointer;
-    margin-right: 6px;
-    font-size: 12px;
-  }
+  .promo-notice { background: rgba(85, 255, 136, 0.1); border: 1px solid #55ff88; border-radius: 10px; padding: 10px; margin: 10px 0; font-size: 12px; color: #55ff88; }
+  .promo-notice button { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #55ff88; border: none; color: #000; font-weight: 700; cursor: pointer; margin-right: 6px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -126,10 +98,9 @@
 
 <div class="top-actions">
   <button class="top-action-btn roulette" onclick="showRoulette()">🎰 Рулетка</button>
-  <button class="top-action-btn promo" onclick="showPromo()">🎟 Промокод</button>
 </div>
 
-<input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderProducts()">
+<input type="text" class="search-bar" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="handleSearch()">
 <div class="filters" id="filtersContainer">
   <button class="filter-btn active" onclick="setFilter('all')">Все</button>
   <button class="filter-btn" onclick="setFilter('Жижи')">Жижи</button>
@@ -155,15 +126,6 @@
   </div>
 </div>
 
-<div id="promoScreen" style="display:none;">
-  <div class="promo-wrap">
-    <h2 style="color:#55ff88; margin-bottom:15px;">🎟 Введите промокод</h2>
-    <input type="text" class="promo-input" id="promoInput" placeholder="Введите промокод">
-    <button class="promo-btn" onclick="applyPromo()">Применить</button>
-    <div class="promo-status" id="promoStatus"></div>
-  </div>
-</div>
-
 <div id="cartPanel">
   <div class="cart-header">
     <button class="back-btn" onclick="toggleCart()">←</button>
@@ -186,7 +148,7 @@ let products = [];
 let cart = [];
 let currentFilter = 'all';
 let favorites = JSON.parse(localStorage.getItem('vape_favs')) || [];
-let activePromo = null; // текущий активный промокод (объект {code, discount, expires})
+let activePromo = JSON.parse(localStorage.getItem('active_promo')) || null;
 let isAdmin = localStorage.getItem('is_admin') === 'true';
 
 // === РУЛЕТКА ===
@@ -281,14 +243,13 @@ function spinWheel() {
       resEl.innerHTML = `<span style="color:#ff3333;">😢 К сожалению, ничего не выпало</span>`;
     } else if (['5','10','15','20'].includes(chosen.value)) {
       const code = `SAVE${chosen.value}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-      const expiresAt = Date.now() + 24 * 60 * 60 * 1000; // 24 часа
+      const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
       resEl.innerHTML = `
         <span style="color:#55ff88;">🎉 Вы выиграли скидку ${chosen.value}%!</span><br>
         <span style="color:#fff; font-size:15px;">Ваш промокод: <b>${code}</b></span><br>
         <span style="color:#ffcc00; font-size:12px;">⏳ Сгорает через 24 часа</span><br>
         <button class="copy-btn" onclick="copyPromo('${code}', this)">📋 Копировать</button>
       `;
-      // Автоматически сохраняем как активный промокод (на следующий заказ)
       activePromo = { code, discount: parseInt(chosen.value), expiresAt };
       localStorage.setItem('active_promo', JSON.stringify(activePromo));
       updateCart();
@@ -326,44 +287,31 @@ function fallbackCopy(code, btn) {
   document.body.removeChild(ta);
 }
 
-// === ПРОМОКОД ===
-function showPromo() {
-  document.getElementById('products').style.display = 'none';
-  document.getElementById('rouletteScreen').style.display = 'none';
-  document.getElementById('promoScreen').style.display = 'block';
-}
+// === СКРЫТАЯ АДМИНКА ЧЕРЕЗ ПОИСК ===
+function handleSearch() {
+  const val = document.getElementById('searchInput').value.trim().toUpperCase();
 
-function applyPromo() {
-  const code = document.getElementById('promoInput').value.trim().toUpperCase();
-  const status = document.getElementById('promoStatus');
-
-  // Выход из админ-режима
-  if (code === 'EXIT' || code === 'ВЫХОД') {
-    isAdmin = false;
-    localStorage.removeItem('is_admin');
-    status.innerText = 'Админ-режим выключен. Теперь лимит — 1 прокрут в день.';
-    status.style.color = '#888';
-    document.getElementById('rouletteScreen').style.display = 'none';
-    document.getElementById('promoScreen').style.display = 'none';
-    document.getElementById('products').style.display = 'grid';
-    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelector('.filter-btn').classList.add('active');
-    currentFilter = 'all';
-    renderProducts();
-    return;
-  }
-
-  // Вход в админ-режим
-  if (code === ADMIN_SECRET.toUpperCase()) {
+  if (val === ADMIN_SECRET.toUpperCase()) {
     isAdmin = true;
     localStorage.setItem('is_admin', 'true');
-    status.innerText = 'Админ-режим активирован! Крутите рулетку сколько угодно.';
-    status.style.color = '#ffcc00';
+    document.getElementById('searchInput').value = '';
+    renderProducts();
+    alert('Админ-режим активирован! Крутите рулетку сколько угодно.');
     return;
   }
 
-  status.innerText = 'Промокоды теперь применяются автоматически при оформлении заказа.';
-  status.style.color = '#ffcc00';
+  if (val === 'EXIT' || val === 'ВЫХОД') {
+    isAdmin = false;
+    localStorage.removeItem('is_admin');
+    localStorage.setItem('last_spin', new Date().toDateString());
+    document.getElementById('searchInput').value = '';
+    renderProducts();
+    alert('Админ-режим выключен. Лимит — 1 прокрут в день (сегодня уже использован).');
+    setTimeout(() => location.reload(), 500);
+    return;
+  }
+
+  renderProducts();
 }
 
 // === ОБЩАЯ ЛОГИКА ===
@@ -383,14 +331,12 @@ function setFilter(cat) {
   document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
   event.target.classList.add('active');
   document.getElementById('rouletteScreen').style.display = 'none';
-  document.getElementById('promoScreen').style.display = 'none';
   document.getElementById('products').style.display = 'grid';
   renderProducts();
 }
 
 function showRoulette() {
   document.getElementById('products').style.display = 'none';
-  document.getElementById('promoScreen').style.display = 'none';
   document.getElementById('rouletteScreen').style.display = 'block';
   initWheel();
 }
@@ -477,7 +423,6 @@ function calcTotals() {
     return s + p.price * i.qty;
   }, 0);
   
-  // Проверяем, не истёк ли промокод
   if (activePromo && activePromo.expiresAt < Date.now()) {
     activePromo = null;
     localStorage.removeItem('active_promo');
@@ -541,12 +486,10 @@ function updateCart() {
 }
 
 function usePromo() {
-  // Оставляем промокод активным — он применится при заказе
   alert('Промокод будет применён к этому заказу.');
 }
 
 function skipPromo() {
-  // Отказываемся от промокода — сбрасываем его
   activePromo = null;
   localStorage.removeItem('active_promo');
   updateCart();
@@ -574,7 +517,6 @@ function checkout() {
   
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
   
-  // Если был использован промокод — сгорает
   if (activePromo) {
     activePromo = null;
     localStorage.removeItem('active_promo');
@@ -587,7 +529,6 @@ function checkout() {
   }
 }
 
-// При старте — если промокод просрочен, удаляем
 if (activePromo && activePromo.expiresAt < Date.now()) {
   activePromo = null;
   localStorage.removeItem('active_promo');
