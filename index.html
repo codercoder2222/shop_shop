@@ -391,8 +391,6 @@ function calcTotals() {
   let discount = 0;
   if (activePromo) {
     discount = Math.round(subtotal * (activePromo.discount / 100));
-  } else if (subtotal >= 1000) {
-    discount = Math.round(subtotal * 0.15);
   }
   const total = subtotal - discount;
   return { subtotal, discount, total };
@@ -439,7 +437,7 @@ function updateCart() {
   let html = promoHtml;
   if (discount > 0) {
     html += `<div style="font-size:15px; color:#888; margin-bottom:6px;">Сумма: ${subtotal} ₽</div>`;
-    html += `<div style="font-size:15px; color:#55ff88; margin-bottom:6px;">Скидка ${activePromo ? activePromo.discount + '%' : '15%'}: −${discount} ₽</div>`;
+    html += `<div style="font-size:15px; color:#55ff88; margin-bottom:6px;">Скидка ${activePromo.discount}%: −${discount} ₽</div>`;
   }
   html += `<div style="font-size:18px; color:#fff;">Итого: <b style="color:#ff5e00; font-size:24px; float:right;">${total}</b> ₽</div>`;
   totalsEl.innerHTML = html;
@@ -451,18 +449,21 @@ function toggleCart() { document.getElementById('cartPanel').classList.toggle('o
 
 function checkout() {
   if (cart.length === 0) return alert('Корзина пуста');
-  const lines = cart.map(i => {
-    const p = products.find(x => x.id === i.id);
-    return `${p.name}${i.flavor ? ` (${i.flavor})` : ''} × ${i.qty} = ${p.price * i.qty} ₽`;
-  });
   
   const { subtotal, discount, total } = calcTotals();
   
-  let text = `Заказ: ${lines.join(', ')}.`;
+  // Красивый текст заказа
+  let lines = cart.map((i, idx) => {
+    const p = products.find(x => x.id === i.id);
+    const flavor = i.flavor ? ` (${i.flavor})` : '';
+    return `${idx + 1}) ${p.name}${flavor} × ${i.qty} = ${p.price * i.qty} ₽`;
+  });
+  
+  let text = `Заказ:\n${lines.join('\n')}\n`;
   if (discount > 0) {
-    text += ` Сумма: ${subtotal} ₽. Скидка ${activePromo ? activePromo.discount + '%' : '15%'}: −${discount} ₽.`;
+    text += `Скидка ${activePromo.discount}%: −${discount} ₽\n`;
   }
-  text += ` Итого: ${total} ₽`;
+  text += `Итого: ${total} ₽`;
   if (activePromo) text += ` (Промокод: ${activePromo.code})`;
   
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(text)}`;
