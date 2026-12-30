@@ -110,7 +110,7 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ⚠️ ТВОЙ ПАРОЛЬ
+// ⚠️ ТВОЙ ПАРОЛЬ. Поменяй "admin" на свой.
 const ADMIN_PASSWORD = "CapitalDNCartel";
 
 let currentEditId = null;
@@ -145,7 +145,7 @@ async function uploadImage() {
     status.innerText = "Ошибка: " + error.message;
     status.style.color = "#ff3333";
   } else {
-    const { data: urlData } = await supabaseClient.storage
+    const { data: urlData } = supabaseClient.storage
       .from('images')
       .getPublicUrl(fileName);
       
@@ -259,4 +259,64 @@ async function saveProduct() {
     else { alert('Товар обновлён!'); resetForm(); loadAdminProducts(); }
   } else {
     const { data: all } = await supabaseClient.from('products').select('sort_order');
-   
+    const maxOrder = all && all.length ? Math.max(...all.map(x => x.sort_order ?? 0)) : -1;
+    productData.sort_order = maxOrder + 1;
+
+    const { error } = await supabaseClient.from('products').insert([productData]);
+    if (error) alert('Ошибка добавления: ' + error.message);
+    else { alert('Товар добавлен!'); resetForm(); loadAdminProducts(); }
+  }
+}
+
+function editProduct(p) {
+  currentEditId = p.id;
+  document.getElementById('formTitle').innerText = 'Редактировать товар';
+  document.getElementById('saveBtn').innerText = 'Сохранить изменения';
+  document.getElementById('cancelBtn').classList.remove('hidden');
+  document.getElementById('deleteBtnForm').classList.remove('hidden');
+  document.getElementById('uploadStatus').innerText = '';
+
+  document.getElementById('pId').value = p.id;
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pPrice').value = p.price;
+  document.getElementById('pOldPrice').value = p.old_price || '';
+  document.getElementById('pImg').value = p.img || '';
+  document.getElementById('pQty').value = p.qty;
+  document.getElementById('pFlavors').value = p.flavors ? p.flavors.join(', ') : '';
+  document.getElementById('pCategory').value = p.category || 'Жижи';
+  
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetForm() {
+  currentEditId = null;
+  document.getElementById('formTitle').innerText = 'Добавить новый товар';
+  document.getElementById('saveBtn').innerText = 'Добавить товар';
+  document.getElementById('cancelBtn').classList.add('hidden');
+  document.getElementById('deleteBtnForm').classList.add('hidden');
+  document.getElementById('uploadStatus').innerText = '';
+  document.getElementById('pImageFile').value = '';
+  
+  document.getElementById('pId').value = '';
+  document.getElementById('pName').value = '';
+  document.getElementById('pPrice').value = '';
+  document.getElementById('pOldPrice').value = '';
+  document.getElementById('pImg').value = '';
+  document.getElementById('pQty').value = '';
+  document.getElementById('pFlavors').value = '';
+}
+
+async function deleteProduct(id) {
+  if (!confirm('Точно удалить этот товар?')) return;
+  const { error } = await supabaseClient.from('products').delete().eq('id', id);
+  if (error) alert('Ошибка при удалении: ' + error.message);
+  else { resetForm(); loadAdminProducts(); }
+}
+
+async function deleteCurrentProduct() {
+  if (!currentEditId) return;
+  await deleteProduct(currentEditId);
+}
+</script>
+</body>
+</html>
