@@ -12,8 +12,8 @@
   h1, h2 { color: #fff; margin-bottom: 15px; }
   .container { max-width: 600px; margin: 0 auto; }
   
-  input, select { width: 100%; padding: 12px; margin-bottom: 12px; background: #141414; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
-  input:focus { border-color: #ff5e00; }
+  input, select, textarea { width: 100%; padding: 12px; margin-bottom: 12px; background: #141414; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
+  input:focus, textarea:focus { border-color: #ff5e00; }
   input[type="file"] { padding: 8px; background: #222; border: 1px dashed #555; cursor: pointer; }
   
   button { width: 100%; padding: 12px; border: none; border-radius: 30px; background: #ff5e00; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
@@ -35,11 +35,7 @@
   
   .pos-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
   .pos-row label { font-size: 11px; color: #888; white-space: nowrap; }
-  .pos-input {
-    width: 60px; padding: 6px; margin: 0; text-align: center;
-    background: #0a0a0a; border: 1px solid #333; border-radius: 6px;
-    color: #ff5e00; font-weight: 800; font-size: 14px;
-  }
+  .pos-input { width: 60px; padding: 6px; margin: 0; text-align: center; background: #0a0a0a; border: 1px solid #333; border-radius: 6px; color: #ff5e00; font-weight: 800; font-size: 14px; }
   .btn-pos { width: auto; flex: 1; padding: 6px 8px; font-size: 11px; margin: 0; border-radius: 8px; background: #6c5ce7; }
   
   .card-actions { display: flex; gap: 6px; margin-top: auto; }
@@ -55,6 +51,24 @@
   .form-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
   .form-buttons button { flex: 1; margin-bottom: 0; }
   .btn-delete-form { background: #ff3333; }
+
+  /* Отзывы в админке */
+  .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+  .tab-btn { flex: 1; padding: 10px; border-radius: 12px; background: #141414; border: 1px solid #333; color: #888; font-weight: 700; cursor: pointer; font-size: 13px; margin: 0; width: auto; }
+  .tab-btn.active { background: #ff5e00; border-color: #ff5e00; color: #fff; }
+  
+  .review-admin-item { background: #141414; border: 1px solid #222; border-radius: 12px; padding: 15px; margin-bottom: 12px; }
+  .review-admin-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: #888; }
+  .review-admin-stars { color: #ffcc00; font-size: 14px; }
+  .review-admin-user { color: #ff5e00; font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+  .review-admin-text { color: #e0e0e0; font-size: 13px; margin-bottom: 10px; }
+  .review-admin-reply { margin-bottom: 8px; }
+  .review-admin-reply label { font-size: 11px; color: #888; display: block; margin-bottom: 4px; }
+  .review-admin-reply textarea { min-height: 50px; margin-bottom: 6px; font-size: 13px; padding: 8px; }
+  .review-admin-btns { display: flex; gap: 8px; }
+  .review-admin-btns button { flex: 1; padding: 8px; font-size: 12px; margin: 0; border-radius: 8px; }
+  .btn-reply { background: #2AABEE; }
+  .btn-delete-review { background: #ff3333; }
 </style>
 </head>
 <body>
@@ -70,38 +84,51 @@
   </div>
 
   <div id="adminPanel" class="hidden">
-    <h2 id="formTitle">Добавить новый товар</h2>
-    
-    <input type="hidden" id="pId">
-    <input type="text" id="pName" placeholder="Название товара">
-    <input type="number" id="pPrice" placeholder="Цена (в рублях)">
-    <input type="number" id="pOldPrice" placeholder="Старая цена для скидки (необязательно)">
-    
-    <label style="font-size:12px; color:#888; margin-bottom:5px; display:block;">Фото товара:</label>
-    <input type="file" id="pImageFile" accept="image/*" onchange="uploadImage()">
-    <input type="hidden" id="pImg" placeholder="Ссылка на картинку (URL)">
-    <div id="uploadStatus" style="font-size:12px; margin-bottom:10px; color:#ff5e00;"></div>
-    
-    <button onclick="removePhoto()" id="removePhotoBtn" class="btn-remove-photo">🗑 Удалить фото у товара</button>
-
-    <input type="number" id="pQty" placeholder="Количество на складе">
-    <input type="text" id="pFlavors" placeholder="Вкусы через запятую (Клубника, Манго)">
-    <select id="pCategory">
-      <option value="Жижи">Жижи</option>
-      <option value="Расходники">Расходники</option>
-      <option value="Одноразки">Одноразки</option>
-      <option value="Поды">Поды</option>
-    </select>
-    
-    <div class="form-buttons">
-      <button onclick="saveProduct()" id="saveBtn">Добавить товар</button>
-      <button onclick="resetForm()" id="cancelBtn" class="btn-cancel hidden">Отменить</button>
-      <button onclick="deleteCurrentProduct()" id="deleteBtnForm" class="btn-delete-form hidden">Удалить</button>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabProducts" onclick="switchTab('products')">Товары</button>
+      <button class="tab-btn" id="tabReviews" onclick="switchTab('reviews')">Отзывы</button>
     </div>
 
-    <h2 style="margin-top: 30px;">Текущие товары</h2>
-    <div id="loader">Загрузка...</div>
-    <div id="adminProductsList" class="admin-grid"></div>
+    <div id="productsTab">
+      <h2 id="formTitle">Добавить новый товар</h2>
+      
+      <input type="hidden" id="pId">
+      <input type="text" id="pName" placeholder="Название товара">
+      <input type="number" id="pPrice" placeholder="Цена (в рублях)">
+      <input type="number" id="pOldPrice" placeholder="Старая цена для скидки (необязательно)">
+      
+      <label style="font-size:12px; color:#888; margin-bottom:5px; display:block;">Фото товара:</label>
+      <input type="file" id="pImageFile" accept="image/*" onchange="uploadImage()">
+      <input type="hidden" id="pImg" placeholder="Ссылка на картинку (URL)">
+      <div id="uploadStatus" style="font-size:12px; margin-bottom:10px; color:#ff5e00;"></div>
+      
+      <button onclick="removePhoto()" id="removePhotoBtn" class="btn-remove-photo">🗑 Удалить фото у товара</button>
+
+      <input type="number" id="pQty" placeholder="Количество на складе">
+      <input type="text" id="pFlavors" placeholder="Вкусы через запятую (Клубника, Манго)">
+      <select id="pCategory">
+        <option value="Жижи">Жижи</option>
+        <option value="Расходники">Расходники</option>
+        <option value="Одноразки">Одноразки</option>
+        <option value="Поды">Поды</option>
+      </select>
+      
+      <div class="form-buttons">
+        <button onclick="saveProduct()" id="saveBtn">Добавить товар</button>
+        <button onclick="resetForm()" id="cancelBtn" class="btn-cancel hidden">Отменить</button>
+        <button onclick="deleteCurrentProduct()" id="deleteBtnForm" class="btn-delete-form hidden">Удалить</button>
+      </div>
+
+      <h2 style="margin-top: 30px;">Текущие товары</h2>
+      <div id="loader">Загрузка...</div>
+      <div id="adminProductsList" class="admin-grid"></div>
+    </div>
+
+    <div id="reviewsTab" class="hidden">
+      <h2>Отзывы</h2>
+      <div id="loaderReviews">Загрузка...</div>
+      <div id="adminReviewsList"></div>
+    </div>
   </div>
 </div>
 
@@ -110,8 +137,8 @@ const SUPABASE_URL = "https://kzisidooaipvdyvnxudh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ncslpJzf4Qt9UqhGQjEhJA_8jEKwI-0";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ⚠️ ТВОЙ ПАРОЛЬ. Поменяй "admin" на свой.
-const ADMIN_PASSWORD = "CapitalDNCartel";
+// ⚠️ ТВОЙ ПАРОЛЬ
+const ADMIN_PASSWORD = "admin";
 
 let currentEditId = null;
 
@@ -123,6 +150,17 @@ function login() {
     loadAdminProducts();
   } else {
     alert('Неверный пароль!');
+  }
+}
+
+function switchTab(tab) {
+  document.getElementById('tabProducts').classList.toggle('active', tab === 'products');
+  document.getElementById('tabReviews').classList.toggle('active', tab === 'reviews');
+  document.getElementById('productsTab').classList.toggle('hidden', tab !== 'products');
+  document.getElementById('reviewsTab').classList.toggle('hidden', tab !== 'reviews');
+
+  if (tab === 'reviews') {
+    loadAdminReviews();
   }
 }
 
@@ -316,6 +354,63 @@ async function deleteProduct(id) {
 async function deleteCurrentProduct() {
   if (!currentEditId) return;
   await deleteProduct(currentEditId);
+}
+
+// === ОТЗЫВЫ ===
+async function loadAdminReviews() {
+  const { data, error } = await supabaseClient.from('reviews').select('*').order('created_at', { ascending: false });
+  const loader = document.getElementById('loaderReviews');
+  const list = document.getElementById('adminReviewsList');
+
+  if (error) {
+    loader.innerText = 'Ошибка загрузки отзывов';
+    return;
+  }
+
+  loader.classList.add('hidden');
+  const reviews = data || [];
+
+  if (reviews.length === 0) {
+    list.innerHTML = '<p style="color:#888">Отзывов пока нет.</p>';
+    return;
+  }
+
+  list.innerHTML = reviews.map(r => {
+    const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+    const date = new Date(r.created_at).toLocaleDateString('ru-RU');
+    return `
+      <div class="review-admin-item">
+        <div class="review-admin-top">
+          <div class="review-admin-stars">${stars}</div>
+          <div>${date}</div>
+        </div>
+        <div class="review-admin-user">@${r.username}</div>
+        <div class="review-admin-text">${r.text}</div>
+        <div class="review-admin-reply">
+          <label>Ответ магазина:</label>
+          <textarea id="reply-${r.id}" placeholder="Напиши ответ...">${r.reply || ''}</textarea>
+        </div>
+        <div class="review-admin-btns">
+          <button class="btn-reply" onclick="saveReply(${r.id})">Сохранить ответ</button>
+          <button class="btn-delete-review" onclick="deleteReview(${r.id})">Удалить</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveReply(id) {
+  const reply = document.getElementById(`reply-${id}`).value.trim();
+  const { error } = await supabaseClient.from('reviews').update({ reply }).eq('id', id);
+  if (error) alert('Ошибка сохранения: ' + error.message);
+  else alert('Ответ сохранён!');
+}
+
+async function deleteReview(id) {
+  if (!confirm('Удалить этот отзыв?')) return;
+  const { error } = await supabaseClient.from('reviews').delete().eq('id', id);
+  if (error) alert('Ошибка удаления: ' + error.message);
+  else loadAdminReviews();
 }
 </script>
 </body>
